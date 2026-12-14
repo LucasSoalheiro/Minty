@@ -15,8 +15,6 @@ import { Send } from '@primeicons/angular/send';
 import { Bell } from '@primeicons/angular/bell';
 import { BuildingColumns } from '@primeicons/angular/building-columns';
 
-// Testimonial Icons
-import { User } from '@primeicons/angular/user';
 
 const BENEFITS = [
   {
@@ -99,7 +97,6 @@ const TESTMONIALS = [
     ChartPie,
     Bell,
     BuildingColumns,
-    User,
   ],
   selector: 'app-hero',
   styleUrl: './hero.scss',
