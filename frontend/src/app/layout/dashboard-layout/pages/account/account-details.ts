@@ -1,30 +1,115 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { accounts, money, transactions } from '../../mock/mock-data';
+import { PIcon } from '@primeicons/angular/p-icon';
+import { accounts, money, statusLabel, transactions } from '../../mock/mock-data';
 
 @Component({
-  standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PIcon],
+  styleUrls: ['../dashboard-ui.scss', './account-details.scss'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a routerLink="/dashboard/accounts" class="mb-5 inline-block font-semibold text-surface-500">← All accounts</a>
-    <section class="rounded-3xl bg-gradient-to-br from-surface-900 to-surface-800 p-6 text-white sm:p-8">
-      <div class="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
-        <div><span class="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-primary-200">ACTIVE</span><h1 class="mt-4 text-2xl font-bold text-white">{{ account.name }}</h1><p class="mt-1 text-sm text-surface-400">ID: {{ account.id }} <button class="ml-2 text-primary-300">Copy</button></p></div>
-        <div class="sm:text-right"><p class="text-sm text-surface-400">Available balance</p><strong class="mt-1 block text-4xl font-extrabold text-white">{{ money(account.balance) }}</strong></div>
+    <div class="page">
+      <a routerLink="/dashboard/accounts" class="back-link">
+        <svg pIcon="chevron-left" size="12" aria-hidden="true"></svg>
+        Accounts
+      </a>
+
+      <section class="account-hero" aria-labelledby="account-name">
+        <div class="account-hero__glow" aria-hidden="true"></div>
+        <div class="account-hero__top">
+          <div>
+            <span class="account-hero__status">Active</span>
+            <h2 id="account-name" class="account-hero__name">{{ account.name }}</h2>
+            <button type="button" class="account-hero__id" (click)="copyId()" [attr.aria-label]="'Copy account ID ' + account.id">
+              ID {{ account.id }}
+              <svg [pIcon]="copied() ? 'check' : 'copy'" size="12" aria-hidden="true"></svg>
+              <span class="sr-only" aria-live="polite">{{ copied() ? 'Copied' : '' }}</span>
+            </button>
+          </div>
+          <div class="account-hero__balance">
+            <p>Available balance</p>
+            <strong>{{ money(account.balance) }}</strong>
+          </div>
+        </div>
+
+        <div class="account-hero__actions">
+          @for (action of actions; track action.label) {
+            @if (action.route) {
+              <a class="hero-action" [routerLink]="action.route">
+                <span><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
+                {{ action.label }}
+              </a>
+            } @else {
+              <button type="button" class="hero-action">
+                <span><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
+                {{ action.label }}
+              </button>
+            }
+          }
+        </div>
+      </section>
+
+      <section aria-labelledby="latest-title">
+        <header class="group-head">
+          <h3 id="latest-title" class="section-title">Latest transactions</h3>
+          <a [routerLink]="['/dashboard/accounts', account.id, 'transactions']" class="see-all">Full statement</a>
+        </header>
+        <div class="list">
+          @for (item of latest; track item.id) {
+            <div class="row" [class.row--muted]="item.status === 'CANCELLED'">
+              <span class="badge" [class.badge--in]="item.type === 'INFLOW'">
+                <svg [pIcon]="item.type === 'INFLOW' ? 'arrow-down-left' : 'arrow-up-right'" size="14" aria-hidden="true"></svg>
+              </span>
+              <span class="row__text">
+                <strong>{{ item.description }}</strong>
+                <small>{{ item.category }} · {{ item.date }}</small>
+              </span>
+              <span class="row__end">
+                <span class="amount" [class.is-in]="item.type === 'INFLOW'">
+                  {{ item.type === 'INFLOW' ? '+' : '−' }}{{ money(item.amount) }}
+                </span>
+                @if (item.status !== 'DONE') {
+                  <span class="pill" [class.pill--pending]="item.status === 'PENDING'">{{ statusLabel(item.status) }}</span>
+                }
+              </span>
+            </div>
+          }
+        </div>
+      </section>
+
+      <div class="list">
+        <button type="button" class="row danger-row">
+          <svg pIcon="ban" size="16" aria-hidden="true"></svg>
+          Deactivate this account
+        </button>
       </div>
-      <div class="mt-8 grid grid-cols-2 gap-3 sm:flex">
-        <button class="rounded-xl bg-white px-5 py-3 font-bold text-surface-900">↓ Deposit</button><button class="rounded-xl bg-white/10 px-5 py-3 font-bold text-white">↑ Withdraw</button><a routerLink="/dashboard/transfer" class="rounded-xl bg-primary-500 px-5 py-3 text-center font-bold text-white">↗ Transfer</a><button class="rounded-xl bg-white/10 px-5 py-3 font-bold text-white">Edit</button>
-      </div>
-    </section>
-    <section class="mt-6 rounded-3xl border border-surface-200 bg-white p-5 sm:p-6">
-      <div class="mb-4 flex items-center justify-between"><div><h2 class="text-xl font-bold">Latest transactions</h2><p class="text-sm text-surface-500">Account activity</p></div><a [routerLink]="['/dashboard/accounts', account.id, 'transactions']" class="text-sm font-bold text-primary-600">Full statement</a></div>
-      <div class="divide-y divide-surface-100">@for (item of transactions.slice(0, 4); track item.id) {<div class="flex items-center gap-4 py-4"><span class="grid h-10 w-10 place-items-center rounded-full bg-surface-100">{{ item.type === 'INFLOW' ? '↓' : '↑' }}</span><span class="min-w-0 flex-1"><strong class="block truncate text-surface-800">{{ item.description }}</strong><small class="text-surface-500">{{ item.category }} · {{ item.date }}</small></span><strong [class]="item.type === 'INFLOW' ? 'text-primary-600' : 'text-surface-800'">{{ item.type === 'INFLOW' ? '+' : '-' }} {{ money(item.amount) }}</strong></div>}</div>
-    </section>
-    <button class="mt-6 rounded-xl border border-red-200 bg-white px-5 py-3 font-bold text-red-600">Deactivate this account</button>
+    </div>
   `,
 })
 export class AccountDetails {
   private readonly route = inject(ActivatedRoute);
-  readonly money = money; readonly transactions = transactions;
-  readonly account = accounts.find((item) => item.id === this.route.snapshot.paramMap.get('accountId')) ?? accounts[0];
+
+  protected readonly money = money;
+  protected readonly statusLabel = statusLabel;
+  protected readonly latest = transactions.slice(0, 4);
+  protected readonly account =
+    accounts.find((item) => item.id === this.route.snapshot.paramMap.get('accountId')) ?? accounts[0];
+  protected readonly copied = signal(false);
+
+  protected readonly actions = [
+    { label: 'Deposit', icon: 'arrow-down', route: null },
+    { label: 'Withdraw', icon: 'arrow-up', route: null },
+    { label: 'Transfer', icon: 'send', route: '/dashboard/transfer' },
+    { label: 'Edit', icon: 'pencil', route: null },
+  ];
+
+  protected async copyId(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(this.account.id);
+      this.copied.set(true);
+      setTimeout(() => this.copied.set(false), 1600);
+    } catch {
+      // Clipboard unavailable (e.g. insecure context): nothing to do
+    }
+  }
 }

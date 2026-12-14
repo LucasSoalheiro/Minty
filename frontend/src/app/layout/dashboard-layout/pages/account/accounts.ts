@@ -1,29 +1,93 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { accounts, money } from '../../mock/mock-data';
+import { PIcon } from '@primeicons/angular/p-icon';
+import { accounts, archivedAccounts, money } from '../../mock/mock-data';
+
+type Filter = 'active' | 'inactive' | 'all';
 
 @Component({
-  standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PIcon],
+  styleUrl: '../dashboard-ui.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="mb-8 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-      <div><p class="font-semibold text-primary-600">Organization</p><h1 class="text-3xl font-extrabold text-surface-900">My accounts</h1><p class="mt-2 text-surface-500">Manage your balances and transactions.</p></div>
-      <a routerLink="/dashboard/accounts/new" class="rounded-xl bg-primary-600 px-5 py-3 text-center font-bold text-white hover:bg-primary-700">+ New account</a>
-    </header>
-    <div class="mb-6 flex gap-2 overflow-auto">
-      <button class="rounded-full bg-surface-900 px-4 py-2 text-sm font-bold text-white">Active (3)</button>
-      <button class="rounded-full border border-surface-200 bg-white px-4 py-2 text-sm font-semibold">Inactive (1)</button>
-      <button class="rounded-full border border-surface-200 bg-white px-4 py-2 text-sm font-semibold">All</button>
-    </div>
-    <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-      @for (account of accounts; track account.id; let index = $index) {
-        <article class="rounded-3xl border border-surface-200 bg-white p-6 transition hover:-transurface-y-1 hover:shadow-lg">
-          <div class="mb-8 flex items-start justify-between"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-primary-50 text-xl font-bold text-primary-700">{{ account.name.charAt(0) }}</span><button class="text-xl text-surface-400">•••</button></div>
-          <p class="text-sm font-medium text-surface-500">{{ account.name }}</p><strong class="mt-1 block text-3xl font-extrabold text-surface-900">{{ money(account.balance) }}</strong>
-          <div class="mt-6 flex items-center justify-between border-t border-surface-100 pt-4"><span class="rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">Active</span><a [routerLink]="['/dashboard/accounts', account.id]" class="text-sm font-bold text-primary-600">View details →</a></div>
-        </article>
-      }
+    <div class="page">
+      <header class="page-head">
+        <div>
+          <p class="eyebrow">Organization</p>
+          <h2 class="large-title">My accounts</h2>
+          <p class="lead">Manage your balances and transactions.</p>
+        </div>
+        <a routerLink="/dashboard/accounts/new" class="btn btn--primary">
+          <svg pIcon="plus" size="14" aria-hidden="true"></svg>
+          New account
+        </a>
+      </header>
+
+      <div class="segmented" role="tablist" aria-label="Filter accounts">
+        @for (option of filters; track option.id) {
+          <button
+            type="button"
+            role="tab"
+            class="segment"
+            [class.is-active]="filter() === option.id"
+            [attr.aria-selected]="filter() === option.id"
+            (click)="filter.set(option.id)"
+          >
+            {{ option.label }}<small>{{ option.count }}</small>
+          </button>
+        }
+      </div>
+
+      <div class="card-grid">
+        @for (account of visible(); track account.id; let i = $index) {
+          @if (account.active) {
+            <a class="card tile" [routerLink]="['/dashboard/accounts', account.id]">
+              <div class="tile__top">
+                <span class="icon-tile">{{ account.name.charAt(0) }}</span>
+                <span class="pill pill--active">Active</span>
+              </div>
+              <p class="tile__label">{{ account.name }}</p>
+              <p class="tile__value">{{ money(account.balance) }}</p>
+              <div class="tile__foot">
+                <span class="see-all">View details</span>
+                <svg pIcon="chevron-right" size="12" class="text-surface-300" aria-hidden="true"></svg>
+              </div>
+            </a>
+          } @else {
+            <article class="card tile tile--inactive" aria-label="{{ account.name }} (inactive)">
+              <div class="tile__top">
+                <span class="icon-tile icon-tile--neutral">{{ account.name.charAt(0) }}</span>
+                <span class="pill">Inactive</span>
+              </div>
+              <p class="tile__label">{{ account.name }}</p>
+              <p class="tile__value">{{ money(account.balance) }}</p>
+              <div class="tile__foot">
+                <a routerLink="/dashboard/archived" class="see-all">View in Archived</a>
+              </div>
+            </article>
+          }
+        }
+      </div>
     </div>
   `,
 })
-export class Accounts { readonly accounts = accounts; readonly money = money; }
+export class Accounts {
+  protected readonly money = money;
+  protected readonly filter = signal<Filter>('active');
+  protected readonly filters: { id: Filter; label: string; count: number }[] = [
+    { id: 'active', label: 'Active', count: accounts.length },
+    { id: 'inactive', label: 'Inactive', count: archivedAccounts.length },
+    { id: 'all', label: 'All', count: accounts.length + archivedAccounts.length },
+  ];
+
+  protected readonly visible = computed(() => {
+    switch (this.filter()) {
+      case 'active':
+        return accounts;
+      case 'inactive':
+        return archivedAccounts;
+      default:
+        return [...accounts, ...archivedAccounts];
+    }
+  });
+}

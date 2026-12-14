@@ -1,12 +1,68 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { PIcon } from '@primeicons/angular/p-icon';
+import { archivedAccounts, categories, money } from '../mock/mock-data';
 
 @Component({
-  standalone: true,
+  imports: [PIcon],
+  styleUrl: './dashboard-ui.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="mb-8"><p class="font-semibold text-primary-600">History</p><h1 class="text-3xl font-extrabold text-surface-900">Archived</h1><p class="mt-2 max-w-2xl text-surface-500">Deactivated accounts and categories remain available to preserve your transaction history.</p></header>
-    <div class="mb-5 flex gap-2"><button class="rounded-full bg-surface-900 px-4 py-2 text-sm font-bold text-white">Accounts</button><button class="rounded-full border border-surface-200 bg-white px-4 py-2 text-sm font-bold">Categories</button></div>
-    <section class="rounded-3xl border border-surface-200 bg-white p-6"><div class="flex flex-col gap-4 sm:flex-row sm:items-center"><span class="grid h-12 w-12 place-items-center rounded-2xl bg-surface-100 text-xl">□</span><span class="flex-1"><strong class="block text-surface-800">Old account</strong><small class="text-surface-500">Deactivated · historical balance R$0.00</small></span><span class="rounded-full bg-surface-100 px-3 py-1 text-xs font-bold text-surface-500">INACTIVE</span><button class="font-bold text-primary-600">View history</button></div></section>
-    <div class="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800"><strong>Read-only.</strong> Inactive accounts cannot be reactivated or used for new transactions.</div>
+    <div class="page">
+      <header>
+        <p class="eyebrow">History</p>
+        <h2 class="large-title">Archived</h2>
+        <p class="lead">Deactivated accounts and categories remain available to preserve your transaction history.</p>
+      </header>
+
+      <div class="segmented" role="tablist" aria-label="Archived items">
+        <button type="button" role="tab" class="segment" [class.is-active]="tab() === 'accounts'" [attr.aria-selected]="tab() === 'accounts'" (click)="tab.set('accounts')">
+          Accounts<small>{{ accounts.length }}</small>
+        </button>
+        <button type="button" role="tab" class="segment" [class.is-active]="tab() === 'categories'" [attr.aria-selected]="tab() === 'categories'" (click)="tab.set('categories')">
+          Categories<small>{{ inactiveCategories.length }}</small>
+        </button>
+      </div>
+
+      <div class="list">
+        @if (tab() === 'accounts') {
+          @for (account of accounts; track account.id) {
+            <button type="button" class="row w-full text-left">
+              <span class="icon-tile icon-tile--neutral" style="width: 2.25rem; height: 2.25rem; border-radius: 0.625rem">
+                <svg pIcon="inbox" size="16" aria-hidden="true"></svg>
+              </span>
+              <span class="row__text">
+                <strong>{{ account.name }}</strong>
+                <small>Deactivated · balance {{ money(account.balance) }}</small>
+              </span>
+              <span class="see-all text-sm">View history</span>
+              <svg pIcon="chevron-right" size="12" class="text-surface-300" aria-hidden="true"></svg>
+            </button>
+          }
+        } @else {
+          @for (category of inactiveCategories; track category.id) {
+            <div class="row">
+              <span class="icon-tile icon-tile--neutral" style="width: 2.25rem; height: 2.25rem; border-radius: 0.625rem">
+                <svg [pIcon]="category.icon" size="16" aria-hidden="true"></svg>
+              </span>
+              <span class="row__text">
+                <strong>{{ category.name }}</strong>
+                <small>{{ category.description }}</small>
+              </span>
+              <span class="pill">Inactive</span>
+            </div>
+          }
+        }
+      </div>
+
+      <p class="note">
+        <strong>Read-only.</strong> Inactive items can’t be reactivated or used for new transactions, but their history is kept.
+      </p>
+    </div>
   `,
 })
-export class Archived {}
+export class Archived {
+  protected readonly money = money;
+  protected readonly accounts = archivedAccounts;
+  protected readonly inactiveCategories = categories.filter((c) => !c.active);
+  protected readonly tab = signal<'accounts' | 'categories'>('accounts');
+}

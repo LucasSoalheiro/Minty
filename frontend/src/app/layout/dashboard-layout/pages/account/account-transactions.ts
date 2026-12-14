@@ -1,27 +1,107 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { money, transactions } from '../../mock/mock-data';
+import { PIcon } from '@primeicons/angular/p-icon';
+import { accounts, money, statusLabel, transactions } from '../../mock/mock-data';
+
+type Status = 'ALL' | 'DONE' | 'PENDING' | 'CANCELLED';
+type Direction = 'ALL' | 'INFLOW' | 'OUTFLOW';
 
 @Component({
-  standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, PIcon],
+  styleUrl: '../dashboard-ui.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <a [routerLink]="['/dashboard/accounts', accountId]" class="mb-5 inline-block font-semibold text-surface-500">← Back to account</a>
-    <header class="mb-7"><p class="font-semibold text-primary-600">Main wallet</p><h1 class="text-3xl font-extrabold text-surface-900">Statement</h1><p class="mt-2 text-surface-500">Track all transactions for this account.</p></header>
-    <div class="mb-5 grid gap-3 rounded-2xl border border-surface-200 bg-white p-4 sm:grid-cols-3">
-      <select class="rounded-xl border border-surface-200 px-4 py-3"><option>All statuses</option><option>Completed</option><option>Pending</option><option>Cancelled</option></select>
-      <select class="rounded-xl border border-surface-200 px-4 py-3"><option>Incoming and outgoing</option><option>Incoming</option><option>Outgoing</option></select>
-      <select class="rounded-xl border border-surface-200 px-4 py-3"><option>All categories</option><option>Food & dining</option><option>Entertainment</option></select>
+    <div class="page">
+      <a [routerLink]="['/dashboard/accounts', account.id]" class="back-link">
+        <svg pIcon="chevron-left" size="12" aria-hidden="true"></svg>
+        {{ account.name }}
+      </a>
+
+      <header>
+        <p class="eyebrow">{{ account.name }}</p>
+        <h2 class="large-title">Statement</h2>
+        <p class="lead">Track all transactions for this account.</p>
+      </header>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div class="segmented" role="tablist" aria-label="Direction">
+          @for (option of directions; track option.id) {
+            <button
+              type="button"
+              role="tab"
+              class="segment"
+              [class.is-active]="direction() === option.id"
+              [attr.aria-selected]="direction() === option.id"
+              (click)="direction.set(option.id)"
+            >
+              {{ option.label }}
+            </button>
+          }
+        </div>
+        <select class="input sm:w-56" aria-label="Status" (change)="status.set($any($event.target).value)">
+          <option value="ALL">All statuses</option>
+          <option value="DONE">Completed</option>
+          <option value="PENDING">Pending</option>
+          <option value="CANCELLED">Cancelled</option>
+        </select>
+      </div>
+
+      @if (filtered().length) {
+        <div class="list">
+          @for (item of filtered(); track item.id) {
+            <div class="row" [class.row--muted]="item.status === 'CANCELLED'">
+              <span class="badge" [class.badge--in]="item.type === 'INFLOW'">
+                <svg [pIcon]="item.type === 'INFLOW' ? 'arrow-down-left' : 'arrow-up-right'" size="14" aria-hidden="true"></svg>
+              </span>
+              <span class="row__text">
+                <strong>{{ item.description }}</strong>
+                <small>{{ item.category }} · {{ item.date }}</small>
+              </span>
+              <span class="row__end">
+                <span class="amount" [class.is-in]="item.type === 'INFLOW'">
+                  {{ item.type === 'INFLOW' ? '+' : '−' }}{{ money(item.amount) }}
+                </span>
+                <span class="pill" [class.pill--active]="item.status === 'DONE'" [class.pill--pending]="item.status === 'PENDING'">
+                  {{ statusLabel(item.status) }}
+                </span>
+              </span>
+            </div>
+          }
+        </div>
+        @if (hasPending()) {
+          <p class="footnote">Cancelling pending transactions is not available in this preview.</p>
+        }
+      } @else {
+        <div class="empty">
+          <strong>No transactions</strong>
+          Nothing matches these filters.
+        </div>
+      }
     </div>
-    <div class="overflow-hidden rounded-3xl border border-surface-200 bg-white">
-      <div class="divide-y divide-surface-100">@for (item of transactions; track item.id) {<article class="flex flex-wrap items-center gap-4 p-5"><span class="grid h-11 w-11 place-items-center rounded-full" [class]="item.type === 'INFLOW' ? 'bg-primary-50 text-primary-600' : 'bg-surface-100'">{{ item.type === 'INFLOW' ? '↓' : '↑' }}</span><span class="min-w-0 flex-1"><strong class="block truncate text-surface-800">{{ item.description }}</strong><small class="text-surface-500">{{ item.category }} · {{ item.date }}</small></span><span class="rounded-full px-3 py-1 text-xs font-bold" [class]="statusClass(item.status)">{{ label(item.status) }}</span><strong class="w-28 text-right" [class]="item.type === 'INFLOW' ? 'text-primary-600' : 'text-surface-800'">{{ item.type === 'INFLOW' ? '+' : '-' }} {{ money(item.amount) }}</strong>@if (item.status === 'PENDING') {<button disabled title="Not available in this preview" class="w-full text-right text-xs font-bold text-red-400 sm:w-auto">Cancel*</button>}</article>}</div>
-    </div>
-    <p class="mt-3 text-xs text-surface-400">* Transaction cancellation is not available in this preview.</p>
   `,
 })
 export class AccountTransactions {
   private readonly route = inject(ActivatedRoute);
-  readonly money = money; readonly transactions = transactions; readonly accountId = this.route.snapshot.paramMap.get('accountId');
-  label(status: string) { return ({ DONE: 'Completed', PENDING: 'Pending', CANCELLED: 'Cancelled' } as Record<string, string>)[status]; }
-  statusClass(status: string) { return status === 'DONE' ? 'bg-primary-50 text-primary-700' : status === 'PENDING' ? 'bg-amber-50 text-amber-700' : 'bg-surface-100 text-surface-500'; }
+
+  protected readonly money = money;
+  protected readonly statusLabel = statusLabel;
+  protected readonly account =
+    accounts.find((item) => item.id === this.route.snapshot.paramMap.get('accountId')) ?? accounts[0];
+
+  protected readonly direction = signal<Direction>('ALL');
+  protected readonly status = signal<Status>('ALL');
+  protected readonly directions: { id: Direction; label: string }[] = [
+    { id: 'ALL', label: 'All' },
+    { id: 'INFLOW', label: 'Money in' },
+    { id: 'OUTFLOW', label: 'Money out' },
+  ];
+
+  protected readonly filtered = computed(() =>
+    transactions.filter(
+      (t) =>
+        (this.direction() === 'ALL' || t.type === this.direction()) &&
+        (this.status() === 'ALL' || t.status === this.status()),
+    ),
+  );
+  protected readonly hasPending = computed(() => this.filtered().some((t) => t.status === 'PENDING'));
 }

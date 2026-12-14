@@ -14,3 +14,20 @@ export const transactions = [
 
 export const money = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'BRL' }).format(value / 100);
+
+/** Deactivated accounts: kept for history, blocked for new transactions. */
+export const archivedAccounts = [
+  { id: 'acc-antiga', name: 'Old account', balance: 0, active: false },
+];
+
+export const categories = [
+  { id: 'cat-food', name: 'Food & dining', description: 'Groceries, restaurants, and delivery', icon: 'shopping-cart', active: true },
+  { id: 'cat-income', name: 'Income', description: 'Salary, refunds, and other income', icon: 'briefcase', active: true },
+  { id: 'cat-fun', name: 'Entertainment', description: 'Streaming, outings, and entertainment', icon: 'video', active: true },
+  { id: 'cat-transport', name: 'Transport', description: 'Fuel, ride sharing, and tickets', icon: 'car', active: true },
+  { id: 'cat-transfers', name: 'Transfers', description: 'Transfers between accounts', icon: 'arrow-right-arrow-left', active: true },
+  { id: 'cat-gym', name: 'Gym', description: 'Old gym membership', icon: 'tag', active: false },
+];
+
+export const statusLabel = (status: string) =>
+  (({ DONE: 'Completed', PENDING: 'Pending', CANCELLED: 'Cancelled' }) as Record<string, string>)[status] ?? status;
