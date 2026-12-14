@@ -37,7 +37,7 @@ const LINKS = HeaderData;
 
           <!-- Login button -->
           <div class="pt-2 border-t border-black">
-            <a href="/auth-login" class="">
+            <a href="/login" class="">
               <button
                 type="button"
                 class="w-full h-12 bg-primary-500 hover:bg-primary-600 text-white font-semibold rounded-lg flex items-center justify-center gap-2 shadow-md hover:shadow-primary-500/20 transition-all duration-200 cursor-pointer active:scale-[0.98]"

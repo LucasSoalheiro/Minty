@@ -4,12 +4,12 @@
     id="home"
     class="flex flex-col items-center justify-center h-100 md:h-170 gap-2 md:gap-5"
   >
-    <h1 class="text-3xl md:text-5xl lg:text-7xl font-medium!">The app that watches your</h1>
-    <h1 class="text-2xl md:text-3xl lg:text-6xl font-medium! pb-5">
+    <h1 class="display text-3xl md:text-5xl lg:text-7xl font-medium! text-center px-5">The app that watches your</h1>
+    <h1 class="display text-2xl md:text-3xl lg:text-6xl font-medium! pb-5 text-center px-5">
       money while you live your life.
     </h1>
 
-    <a href="/auth-login" class="">
+    <a routerLink="/register" class="">
       <button
         class="anm flex gap-2 text-white h-12 py-3! w-45 md:w-50 bg-linear-to-r from-primary-500 to-primary-600 hover:from-primary-600 hover:to-primary-500 my-3  items-center justify-center rounded-full cursor-pointer font-medium"
       >
@@ -26,7 +26,7 @@
   <!-- Benefits -->
   <section appReveal id="benefits" class="bg-surface-100 px-5 py-20 mx-auto">
     <div class="text-center mb-20">
-      <h2 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 mb-4">
+      <h2 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 tracking-tight mb-4">
         Your money, working for you
       </h2>
       <p class="text-base leading-relaxed xl:w-2/4 lg:w-3/4 mx-auto text-gray-500">
@@ -42,7 +42,7 @@
     >
       @for (bene of benefit; track bene.title) {
         <div
-          class="p-4 w-4/5 md:w-110 md:h-60 flex flex-col text-center items-center rounded-3xl bg-white shadow-md transition-all duration-300 hover:-transurface-y-2 hover:shadow-xl"
+          class="p-4 w-4/5 md:w-110 md:h-60 flex flex-col text-center items-center rounded-3xl bg-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
         >
           <div
             class="w-20 h-20 inline-flex items-center justify-center rounded-full bg-linear-to-r from-primary-500 to-primary-400 text-primary-500 mb-5 shrink-0"
@@ -83,8 +83,8 @@
   <section appReveal id="how" class="text-gray-600 body-font px-5 py-20 mx-auto">
     <!-- Section Title -->
     <div class="text-center mb-20">
-      <h1 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 mb-4">How it works</h1>
-      <p class="text-base leading-relaxed xl:w-2/4 lg:w-3/4 mx-auto text-gray-500s">
+      <h1 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 tracking-tight mb-4">How it works</h1>
+      <p class="text-base leading-relaxed xl:w-2/4 lg:w-3/4 mx-auto text-gray-500">
         From connecting your bank to sending your first transfer, in minutes.
       </p>
       <div class="flex mt-6 justify-center">
@@ -101,7 +101,7 @@
             ></div>
 
             <div
-              class="block lg:hidden absolute top-full left-1/2 -transurface-x-1/2 w-0.5 h-6 bg-primary-200 -z-10"
+              class="block lg:hidden absolute top-full left-1/2 -translate-x-1/2 w-0.5 h-6 bg-primary-200 -z-10"
             ></div>
           }
 
@@ -139,7 +139,7 @@
     <div class="max-w-6xl mx-auto space-y-5 md:space-y-20">
       <div class="text-center mb-10 ">
         <h2
-          class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 mb-4"
+          class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 tracking-tight mb-4"
         >
           About Minty
         </h2>
@@ -155,7 +155,7 @@
 
       <!-- About Section -->
 
-      <div class="flex flex-col items-centermax-w-3xl mx-auto text-center md:text-left">
+      <div class="flex flex-col items-center max-w-3xl mx-auto text-center md:text-left">
         <div class="md:1/2 flex flex-col md:items-start items-center mb-10 md:mb-0">
           <div
             class="lg:inline-block bg-primary-100 text-primary-800 text-xs px-4 py-1 rounded-full mb-4 tracking-wide uppercase font-semibold"
@@ -257,7 +257,7 @@
   <!-- Contact -->
   <section appReveal id="contact" class="text-gray-600 body-font py-20">
     <div class="text-center mb-10 md:mb-20">
-      <h2 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 mb-4">Contact Us</h2>
+      <h2 class="sm:text-3xl text-2xl font-manrope text-center font-bold text-gray-900 leading-13 tracking-tight mb-4">Contact Us</h2>
       <p class="text-base leading-relaxed xl:w-2/4 lg:w-3/4 mx-auto text-gray-500">
         Do you have any questions or suggestions?
       </p>
@@ -358,7 +358,7 @@
             >Join Minty and manage everything in one place, for free.</span
           >
         </h2>
-        <a href="/auth-login">
+        <a routerLink="/register">
           <button
             class="cursor-pointer shrink-0 text-primary-600 bg-white border-0 py-3 px-8 focus:outline-none hover:bg-primary-50 rounded-full text-lg mt-10 sm:mt-0 font-medium"
           >

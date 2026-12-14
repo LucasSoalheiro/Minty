@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Reveal } from '../../components-reveal';
 
 // Benfits Icons
@@ -88,6 +89,7 @@ const TESTMONIALS = [
 @Component({
   imports: [
     Reveal,
+    RouterLink,
     Shield,
     ArrowDownLeftAndArrowUpRightToCenter,
     Wallet,
