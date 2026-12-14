@@ -1,21 +1,53 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { AuthLayout } from './layout/auth-layout/auth-layout';
 import { PublicLayout } from './layout/public-layout/public-layout';
 import { DashboardLayout } from './layout/dashboard-layout/dashboard-layout';
 import { NoPage } from './layout/no-page/no-page';
+import { authGuard, guestGuard } from './core/auth/auth.guards';
+import { AuthService } from './core/auth/auth.service';
 
 export const routes: Routes = [
   {
     path: '',
+    pathMatch: 'full',
+    title: 'Minty',
     component: PublicLayout,
   },
   {
-    path: 'auth-login',
+    path: '',
     component: AuthLayout,
+    canActivateChild: [guestGuard],
+    children: [
+      {
+        path: 'login',
+        title: 'Sign in · Minty',
+        loadComponent: () => import('./layout/auth-layout/components/login/login').then((m) => m.Login),
+      },
+      {
+        path: 'register',
+        title: 'Create account · Minty',
+        loadComponent: () => import('./layout/auth-layout/components/register/register').then((m) => m.Register),
+      },
+    ],
+  },
+  // Rota antiga, mantida para links que ainda apontem para ela
+  { path: 'auth-login', redirectTo: 'login', pathMatch: 'full' },
+  {
+    path: 'logout',
+    canActivate: [
+      () => {
+        inject(AuthService).logout();
+        return inject(Router).createUrlTree(['/login']);
+      },
+    ],
+    children: [],
   },
   {
-    path:'dashboard',
-    component:DashboardLayout,
+    path: 'dashboard',
+    component: DashboardLayout,
+    title: 'Dashboard · Minty',
+    canActivate: [authGuard],
     children: [
       { path: '', loadComponent: () => import('./layout/dashboard-layout/pages/dashboard-home').then((m) => m.DashboardHome) },
       { path: 'accounts', loadComponent: () => import('./layout/dashboard-layout/pages/account/accounts').then((m) => m.Accounts) },
@@ -29,7 +61,7 @@ export const routes: Routes = [
     ],
   },
   {
-    path:'**',
+    path: '**',
     component: NoPage,
-  }
+  },
 ];

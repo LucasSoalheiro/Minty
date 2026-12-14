@@ -1,58 +1,91 @@
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-14px);
-  }
-}
-
-.animate-float {
-  animation: float 4s ease-in-out infinite;
-}
-
-app-login, app-register {
+:host {
   display: block;
-  width: 100%;
-  height: 100%;
 }
 
-.anm {
-  transition-duration: 0.2s;
-  box-shadow: 5px 5px 10px rgba(0, 0, 0, 0.116);
-  padding-left: 8px;
-  transition-duration: 0.5s;
+.auth-shell {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(60rem 40rem at 50% -10%, color-mix(in srgb, var(--p-primary-200) 45%, transparent), transparent 70%),
+    var(--p-surface-50);
+  isolation: isolate;
 }
 
-.anm:hover {
-  background-color: var(--p-primary-hover-color);
-  transition-duration: 0.5s;
-  background-position: right center;
-  background-size: 200% auto;
-  -webkit-animation: pulse 2s infinite;
-  animation: pulse512 1.5s infinite;
+/* ---------- Barra superior ---------- */
+.auth-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem clamp(1.25rem, 4vw, 2.5rem);
+  background: rgb(255 255 255 / 0.6);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 1px 0 rgb(15 23 42 / 0.05);
 }
 
-.anm:active {
-  transform: scale(0.97);
-  transition-duration: 0.2s;
+.auth-bar__logo img {
+  height: 2.75rem;
+  object-fit: contain;
 }
 
-.anm:hover .svgIcon {
-  transform: rotate(250deg);
-  transition-duration: 1.5s;
-}
+.auth-bar__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem 0.5rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--p-surface-600);
+  transition:
+    background-color 150ms ease-out,
+    transform 100ms ease-out;
 
-@keyframes pulse512 {
-  0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--p-primary-color) 55%, transparent);
+  svg {
+    width: 1.125rem;
+    height: 1.125rem;
   }
 
-  70% {
-    box-shadow: 0 0 0 10px transparent;
+  &:hover {
+    background: rgb(15 23 42 / 0.05);
+    color: var(--p-surface-900);
   }
 
-  100% {
-    box-shadow: 0 0 0 0 transparent;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* ---------- Conteúdo ---------- */
+.auth-main {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding: clamp(1.5rem, 5vh, 4rem) 1.25rem;
+}
+
+.auth-footer {
+  display: flex;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--p-surface-500);
+
+  a:hover {
+    color: var(--p-surface-800);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .auth-bar {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }

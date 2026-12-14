@@ -97,7 +97,7 @@ export class DashboardMenu {
       label: 'Account',
       items: [
         { label: 'Profile', icon: 'user', route: '/dashboard/profile' },
-        { label: 'Sign out', icon: 'sign-out', route: '/auth-login' },
+        { label: 'Sign out', icon: 'sign-out', route: '/logout' },
       ] satisfies NavItem[],
     },
   ];

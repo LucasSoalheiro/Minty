@@ -1,22 +1,14 @@
-import { Component, ChangeDetectionStrategy } from '@angular/core';
-import { Login } from './components/login/login';
-import { Register } from './components/register/register';
-import { MobileButton } from './components/mobile-button';
-import HeaderData from "./components/data.json"
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink, RouterOutlet } from '@angular/router';
 
+/** Moldura das telas de autenticação (login e cadastro). */
 @Component({
   selector: 'app-auth-layout',
-  imports: [Login, Register,MobileButton ],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './auth-layout.html',
-  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './auth-layout.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthLayout {
-  login: boolean = true;
-
-  toggleAuth() {
-    this.login = !this.login;
-  }
-
-  links = HeaderData;
+  protected readonly year = new Date().getFullYear();
 }
