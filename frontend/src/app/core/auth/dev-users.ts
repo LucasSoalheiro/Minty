@@ -1,11 +1,11 @@
 /**
- * Usuários de TESTE para desenvolvimento local.
+ * TEST users for local development.
  *
- * Enquanto o frontend não está integrado à API, o AuthService (mock) valida o
- * login contra esta lista. O mesmo usuário também foi cadastrado no Postgres
- * local (via POST /users), então continuará funcionando após a integração.
+ * Until the frontend is integrated with the API, the (mock) AuthService checks
+ * logins against this list. The same user was also created in the local
+ * Postgres (via POST /users), so it keeps working after the integration.
  *
- * Nunca coloque credenciais reais aqui.
+ * Never put real credentials here.
  */
 export interface DevUser {
   id: string;

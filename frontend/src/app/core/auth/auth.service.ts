@@ -18,13 +18,13 @@ export class AuthError extends Error {
 
 const SESSION_KEY = 'minty.session';
 const REGISTERED_KEY = 'minty.dev.registered-users';
-/** Simula a latência da rede para que os estados de carregamento sejam visíveis. */
+/** Simulated network latency so loading states are visible. */
 const FAKE_LATENCY_MS = 650;
 
 /**
- * Autenticação MOCK, usada até a integração com a API (POST /login, POST /users).
- * A interface pública (login/register/logout/user) já foi pensada para que a
- * troca por chamadas HTTP reais não altere os componentes.
+ * MOCK authentication, used until the API integration (POST /login, POST /users).
+ * The public interface (login/register/logout/user) is designed so that swapping
+ * in real HTTP calls does not require changes in the components.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {

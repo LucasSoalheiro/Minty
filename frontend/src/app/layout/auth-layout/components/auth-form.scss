@@ -1,6 +1,6 @@
-// Estilos compartilhados por login e cadastro.
-// Base: guia "apple-design" — resposta no pointer-down, tipografia com
-// tracking por tamanho, validação inline e movimento que respeita reduced-motion.
+// Styles shared by login and register.
+// Based on the "apple-design" guide: feedback on pointer-down, size-specific
+// tracking, inline validation and motion that respects reduced-motion.
 
 :host {
   display: block;
@@ -8,7 +8,7 @@
   max-width: 25rem;
 }
 
-/* ---------- Cartão ---------- */
+/* ---------- Card ---------- */
 .auth-card {
   padding: clamp(1.75rem, 5vw, 2.5rem);
   border-radius: 1.75rem;
@@ -29,7 +29,7 @@
   }
 }
 
-/* ---------- Cabeçalho ---------- */
+/* ---------- Header ---------- */
 .auth-head {
   display: flex;
   flex-direction: column;
@@ -61,7 +61,7 @@
   color: var(--p-surface-500);
 }
 
-/* ---------- Banner de status (erro / sucesso) ---------- */
+/* ---------- Status banner (error / success) ---------- */
 .auth-alert {
   display: flex;
   align-items: flex-start;
@@ -98,7 +98,7 @@
   }
 }
 
-/* Recusa: o cartão "balança a cabeça", como na tela de login do macOS */
+/* Rejection: the card "shakes its head", like the macOS login screen */
 .shake {
   animation: shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
 }
@@ -110,7 +110,7 @@
   40%, 60% { transform: translateX(7px); }
 }
 
-/* ---------- Campos ---------- */
+/* ---------- Fields ---------- */
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -144,7 +144,7 @@
   border-radius: 0.875rem;
   background: var(--p-surface-100);
   font: inherit;
-  font-size: 1rem; // 16px evita o zoom automático do iOS
+  font-size: 1rem; // 16px prevents iOS auto-zoom on focus
   color: var(--p-surface-900);
   outline: none;
   transition:
@@ -229,7 +229,7 @@
   color: var(--p-surface-500);
 }
 
-/* Requisitos de senha: viram verde conforme são atendidos */
+/* Password requirements: turn green as they are met */
 .reqs {
   display: flex;
   flex-wrap: wrap;
@@ -263,7 +263,7 @@
   }
 }
 
-/* ---------- Linha de opções ---------- */
+/* ---------- Options row ---------- */
 .options {
   display: flex;
   align-items: center;
@@ -310,7 +310,7 @@
   }
 }
 
-/* ---------- Botões ---------- */
+/* ---------- Buttons ---------- */
 .btn-primary {
   position: relative;
   display: inline-flex;
@@ -341,7 +341,7 @@
     filter: brightness(1.05);
   }
 
-  // Feedback no pointer-down, instantâneo
+  // Instant feedback on pointer-down
   &:active:not(:disabled) {
     transform: scale(0.97);
   }
@@ -436,7 +436,7 @@
   white-space: nowrap;
 }
 
-/* ---------- Acessibilidade ---------- */
+/* ---------- Accessibility ---------- */
 @media (prefers-reduced-motion: reduce) {
   .auth-card {
     animation: fade-in 200ms ease both;

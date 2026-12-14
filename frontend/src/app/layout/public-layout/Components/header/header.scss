@@ -19,7 +19,7 @@ button:hover {
  }
 }
 
-/* Material translúcido (Apple): o conteúdo rola por baixo do header. */
+/* Translucent material (Apple): content scrolls underneath the header. */
 .header-material {
   background: rgb(255 255 255 / 0.72);
   backdrop-filter: blur(20px) saturate(180%);

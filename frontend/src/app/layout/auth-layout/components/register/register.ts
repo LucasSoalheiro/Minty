@@ -10,7 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { AuthError, AuthService } from '../../../../core/auth/auth.service';
 
-/** Mesmas regras do backend (Domain/ValueObject/Password.php). */
+/** Same rules as the backend (Domain/ValueObject/Password.php). */
 const PASSWORD_RULES = [
   { id: 'length', label: '8+ characters', test: (v: string) => v.length >= 8 },
   { id: 'letter', label: 'A letter', test: (v: string) => /[A-Za-z]/.test(v) },
@@ -80,7 +80,7 @@ export class Register {
 
     try {
       await this.auth.register(name, email, password);
-      // O email vai pelo estado da navegação, não pela URL
+      // Pass the email through navigation state, not the URL
       await this.router.navigate(['/login'], { queryParams: { registered: 1 }, state: { email: email.trim() } });
     } catch (err) {
       this.error.set(err instanceof AuthError ? err.message : 'Something went wrong. Please try again.');

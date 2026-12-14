@@ -26,9 +26,9 @@ export class Login {
   protected readonly error = signal<string | null>(null);
   protected readonly shake = signal(false);
   protected readonly showPassword = signal(false);
-  /** Mensagem vinda do cadastro (?registered=1). */
+  /** Success notice coming from the register screen (?registered=1). */
   protected readonly justRegistered = this.route.snapshot.queryParamMap.has('registered');
-  /** Atalho para preencher a conta de teste — só existe em `ng serve`. */
+  /** Shortcut that fills in the test account, only available in `ng serve`. */
   protected readonly devMode = isDevMode() && DEV_USERS.length > 0;
 
   constructor() {

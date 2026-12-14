@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 
-/** Moldura das telas de autenticação (login e cadastro). */
+/** Shell for the authentication screens (login and register). */
 @Component({
   selector: 'app-auth-layout',
   imports: [RouterOutlet, RouterLink],

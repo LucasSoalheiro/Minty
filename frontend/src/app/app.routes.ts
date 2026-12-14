@@ -31,7 +31,7 @@ export const routes: Routes = [
       },
     ],
   },
-  // Rota antiga, mantida para links que ainda apontem para ela
+  // Legacy route, kept for links that still point to it
   { path: 'auth-login', redirectTo: 'login', pathMatch: 'full' },
   {
     path: 'logout',
