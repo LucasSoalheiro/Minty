@@ -10,16 +10,10 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { ApiError } from '../../../../core/api/api';
 import { AuthService } from '../../../../core/auth/auth.service';
-
-/** Same rules as the backend (Domain/ValueObject/Password.php). */
-const PASSWORD_RULES = [
-  { id: 'length', label: '8+ characters', test: (v: string) => v.length >= 8 },
-  { id: 'letter', label: 'A letter', test: (v: string) => /[A-Za-z]/.test(v) },
-  { id: 'number', label: 'A number', test: (v: string) => /\d/.test(v) },
-] as const;
+import { PASSWORD_HINT, PASSWORD_RULES, isStrongPassword } from '../../../../core/auth/password-rules';
 
 function strongPassword(control: AbstractControl<string>): ValidationErrors | null {
-  return PASSWORD_RULES.every((r) => r.test(control.value ?? '')) ? null : { weak: true };
+  return isStrongPassword(control.value ?? '') ? null : { weak: true };
 }
 
 function passwordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -40,7 +34,7 @@ export class Register {
 
   protected readonly form = inject(NonNullableFormBuilder).group(
     {
-      name: ['', [Validators.required, Validators.minLength(2)]],
+      name: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, strongPassword]],
       confirm: ['', [Validators.required]],
@@ -50,6 +44,7 @@ export class Register {
   );
 
   private readonly password = toSignal(this.form.controls.password.valueChanges, { initialValue: '' });
+  protected readonly passwordHint = PASSWORD_HINT;
   protected readonly rules = computed(() =>
     PASSWORD_RULES.map((r) => ({ ...r, met: r.test(this.password()) })),
   );

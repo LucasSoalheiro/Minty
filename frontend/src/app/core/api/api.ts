@@ -53,8 +53,8 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   EMAIL_NOT_FOUND: 'Incorrect email or password.',
   USER_NOT_FOUND: 'Incorrect email or password.',
   EMAIL_ALREADY_IN_USE: 'An account with this email already exists.',
-  WEAK_PASSWORD: 'Use at least 8 characters, with a letter and a number.',
-  UNFORMATTED_PASSWORD: 'Use at least 8 characters, with a letter and a number.',
+  WEAK_PASSWORD: 'Choose a stronger password: 12+ characters, or mix uppercase letters and symbols.',
+  UNFORMATTED_PASSWORD: 'Choose a stronger password: 12+ characters, or mix uppercase letters and symbols.',
   INVALID_EMAIL: 'Enter a valid email address.',
   INSUFFICIENT_FUNDS: 'Not enough balance for this transaction.',
   INVALID_AMOUNT: 'Enter an amount greater than zero.',
@@ -69,7 +69,6 @@ const FRIENDLY_MESSAGES: Record<string, string> = {
   EMAIL_SHOULD_BE_DIFFERENT: 'Use a different email address.',
   NAME_SHOULD_BE_DIFFERENT: 'Use a different name.',
   NEED_TO_UPDATE_AT_LEAST_ONE_FIELD: 'Change at least one field.',
-  VALIDATION_ERROR: 'Some fields are invalid. Please check and try again.',
 };
 
 export class ApiError extends Error {

@@ -32,7 +32,7 @@
         aria-describedby="reg-name-error"
       />
       @if (showError('name')) {
-        <p id="reg-name-error" class="field__error">Enter your name.</p>
+        <p id="reg-name-error" class="field__error">Enter at least 3 characters.</p>
       }
     </div>
 
@@ -107,6 +107,9 @@
           </li>
         }
       </ul>
+      @if (!rules()[3].met && form.controls.password.value.length >= 8) {
+        <p class="field__hint">{{ passwordHint }}</p>
+      }
     </div>
 
     <div class="field">

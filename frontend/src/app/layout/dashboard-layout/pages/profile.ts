@@ -5,13 +5,7 @@ import { ApiError } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
 import { FinanceService } from '../../../core/data/finance.service';
 import { initials } from '../../../core/data/format';
-
-/** Same rules as the backend (Domain/ValueObject/Password.php). */
-const PASSWORD_RULES = [
-  { id: 'length', label: '8+ characters', test: (v: string) => v.length >= 8 },
-  { id: 'letter', label: 'A letter', test: (v: string) => /[A-Za-z]/.test(v) },
-  { id: 'number', label: 'A number', test: (v: string) => /\d/.test(v) },
-];
+import { PASSWORD_HINT, PASSWORD_RULES, isStrongPassword } from '../../../core/auth/password-rules';
 
 type Status = { kind: 'success' | 'error'; text: string } | null;
 
@@ -195,8 +189,8 @@ export class Profile {
   protected savePassword(current: string, next: string, confirm: string): Promise<void> {
     return this.run('password', this.passwordStatus, async () => {
       if (!current) throw new ApiError(400, 'LOCAL', 'Enter your current password.');
-      if (!PASSWORD_RULES.every((r) => r.test(next))) {
-        throw new ApiError(400, 'LOCAL', 'Use at least 8 characters, with a letter and a number.');
+      if (!isStrongPassword(next)) {
+        throw new ApiError(400, 'LOCAL', 'Choose a stronger password. ' + PASSWORD_HINT);
       }
       if (next !== confirm) throw new ApiError(400, 'LOCAL', 'The new passwords don’t match.');
       await this.finance.updatePassword(this.user()!.email, current, next);
