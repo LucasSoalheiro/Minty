@@ -1,102 +1,60 @@
-import { Injectable, computed, signal } from '@angular/core';
-import { DEV_USERS, DevUser } from './dev-users';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { API_URL, ApiEnvelope, ApiError, UserDto } from '../api/api';
+import { Session } from '../api/session';
 
-export interface SessionUser {
-  id: string;
-  name: string;
-  email: string;
-}
+export type SessionUser = UserDto;
 
-export class AuthError extends Error {
-  constructor(
-    readonly code: 'invalid-credentials' | 'email-taken',
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const SESSION_KEY = 'minty.session';
-const REGISTERED_KEY = 'minty.dev.registered-users';
-/** Simulated network latency so loading states are visible. */
-const FAKE_LATENCY_MS = 650;
-
-/**
- * MOCK authentication, used until the API integration (POST /login, POST /users).
- * The public interface (login/register/logout/user) is designed so that swapping
- * in real HTTP calls does not require changes in the components.
- */
+/** Authentication against the Minty API (POST /login, POST /users, POST /logout, GET /users/me). */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly _user = signal<SessionUser | null>(this.restoreSession());
+  private readonly http = inject(HttpClient);
+  private readonly session = inject(Session);
 
-  readonly user = this._user.asReadonly();
-  readonly isAuthenticated = computed(() => this._user() !== null);
+  readonly user = this.session.user;
+  readonly isAuthenticated = this.session.isAuthenticated;
 
   async login(email: string, password: string, remember: boolean): Promise<SessionUser> {
-    await delay(FAKE_LATENCY_MS);
-
-    const match = this.allUsers().find(
-      (u) => u.email.toLowerCase() === email.trim().toLowerCase() && u.password === password,
-    );
-    if (!match) {
-      throw new AuthError('invalid-credentials', 'Incorrect email or password.');
+    try {
+      const res = await firstValueFrom(
+        this.http.post<ApiEnvelope<{ access_token: string }>>(`${API_URL}/login`, {
+          email: email.trim().toLowerCase(),
+          password,
+        }),
+      );
+      this.session.start(res.data.access_token, remember);
+      return await this.loadMe();
+    } catch (error) {
+      this.session.clear();
+      throw ApiError.from(error);
     }
-
-    const user: SessionUser = { id: match.id, name: match.name, email: match.email };
-    this.persistSession(user, remember);
-    this._user.set(user);
-    return user;
   }
 
   async register(name: string, email: string, password: string): Promise<void> {
-    await delay(FAKE_LATENCY_MS);
-
-    const normalized = email.trim().toLowerCase();
-    if (this.allUsers().some((u) => u.email.toLowerCase() === normalized)) {
-      throw new AuthError('email-taken', 'An account with this email already exists.');
-    }
-
-    const registered = this.registeredUsers();
-    registered.push({ id: crypto.randomUUID(), name: name.trim(), email: normalized, password });
-    localStorage.setItem(REGISTERED_KEY, JSON.stringify(registered));
-  }
-
-  logout(): void {
-    localStorage.removeItem(SESSION_KEY);
-    sessionStorage.removeItem(SESSION_KEY);
-    this._user.set(null);
-  }
-
-  private allUsers(): DevUser[] {
-    return [...DEV_USERS, ...this.registeredUsers()];
-  }
-
-  private registeredUsers(): DevUser[] {
     try {
-      return JSON.parse(localStorage.getItem(REGISTERED_KEY) ?? '[]') as DevUser[];
-    } catch {
-      return [];
+      await firstValueFrom(
+        this.http.post(`${API_URL}/users`, { name: name.trim(), email: email.trim().toLowerCase(), password }),
+      );
+    } catch (error) {
+      throw ApiError.from(error);
     }
   }
 
-  private persistSession(user: SessionUser, remember: boolean): void {
-    const storage = remember ? localStorage : sessionStorage;
-    (remember ? sessionStorage : localStorage).removeItem(SESSION_KEY);
-    storage.setItem(SESSION_KEY, JSON.stringify(user));
+  /** Refreshes the signed-in user's profile. */
+  async loadMe(): Promise<SessionUser> {
+    const res = await firstValueFrom(this.http.get<ApiEnvelope<UserDto>>(`${API_URL}/users/me`));
+    this.session.setUser(res.data);
+    return res.data;
   }
 
-  private restoreSession(): SessionUser | null {
-    if (typeof localStorage === 'undefined') return null;
-    const raw = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
+  async logout(): Promise<void> {
     try {
-      return raw ? (JSON.parse(raw) as SessionUser) : null;
+      await firstValueFrom(this.http.post(`${API_URL}/logout`, {}));
     } catch {
-      return null;
+      // Session may already be gone on the server: sign out locally anyway
+    } finally {
+      this.session.clear();
     }
   }
-}
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }

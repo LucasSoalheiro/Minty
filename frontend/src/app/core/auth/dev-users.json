@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Gustavo",
+    "email": "gustavo@minty.test",
+    "password": "GustavoMinty0dd326"
+  },
+  {
+    "name": "Lucas",
+    "email": "lucas@minty.test",
+    "password": "LucasMinty993926"
+  },
+  {
+    "name": "Matheus",
+    "email": "matheus@minty.test",
+    "password": "MatheusMinty9fd426"
+  }
+]

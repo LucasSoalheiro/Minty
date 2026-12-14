@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, isDevMode, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { AuthError, AuthService } from '../../../../core/auth/auth.service';
-import { DEV_USERS } from '../../../../core/auth/dev-users';
+import { ApiError } from '../../../../core/api/api';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { DEV_USERS, DevUser } from '../../../../core/auth/dev-users';
 
 @Component({
   selector: 'app-login',
@@ -28,8 +29,8 @@ export class Login {
   protected readonly showPassword = signal(false);
   /** Success notice coming from the register screen (?registered=1). */
   protected readonly justRegistered = this.route.snapshot.queryParamMap.has('registered');
-  /** Shortcut that fills in the test account, only available in `ng serve`. */
-  protected readonly devMode = isDevMode() && DEV_USERS.length > 0;
+  /** Shortcuts that fill in a test account, only available in `ng serve`. */
+  protected readonly devUsers = isDevMode() ? DEV_USERS : [];
 
   constructor() {
     const email = this.router.currentNavigation()?.extras.state?.['email'];
@@ -41,8 +42,7 @@ export class Login {
     return control.invalid && control.touched;
   }
 
-  protected useTestAccount(): void {
-    const [user] = DEV_USERS;
+  protected useTestAccount(user: DevUser): void {
     this.form.patchValue({ email: user.email, password: user.password });
     this.error.set(null);
   }
@@ -63,7 +63,7 @@ export class Login {
       const redirect = this.route.snapshot.queryParamMap.get('redirect');
       await this.router.navigateByUrl(redirect?.startsWith('/') ? redirect : '/dashboard');
     } catch (err) {
-      this.error.set(err instanceof AuthError ? err.message : 'Something went wrong. Please try again.');
+      this.error.set(ApiError.from(err).message);
       this.form.controls.password.reset('');
       this.triggerShake();
     } finally {

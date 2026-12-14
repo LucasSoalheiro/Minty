@@ -104,11 +104,13 @@
       }
     </button>
 
-    @if (devMode) {
-      <div class="divider">development</div>
-      <button class="btn-secondary" type="button" (click)="useTestAccount()">
-        Fill in test account
-      </button>
+    @if (devUsers.length) {
+      <div class="divider">test accounts</div>
+      <div class="dev-users">
+        @for (dev of devUsers; track dev.email) {
+          <button class="btn-secondary" type="button" (click)="useTestAccount(dev)">{{ dev.name }}</button>
+        }
+      </div>
     }
   </form>
 

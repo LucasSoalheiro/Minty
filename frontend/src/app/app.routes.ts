@@ -6,6 +6,7 @@ import { DashboardLayout } from './layout/dashboard-layout/dashboard-layout';
 import { NoPage } from './layout/no-page/no-page';
 import { authGuard, guestGuard } from './core/auth/auth.guards';
 import { AuthService } from './core/auth/auth.service';
+import { FinanceService } from './core/data/finance.service';
 
 export const routes: Routes = [
   {
@@ -36,9 +37,11 @@ export const routes: Routes = [
   {
     path: 'logout',
     canActivate: [
-      () => {
-        inject(AuthService).logout();
-        return inject(Router).createUrlTree(['/login']);
+      async () => {
+        const router = inject(Router);
+        inject(FinanceService).reset();
+        await inject(AuthService).logout();
+        return router.createUrlTree(['/login']);
       },
     ],
     children: [],

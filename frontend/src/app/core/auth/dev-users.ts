@@ -1,24 +1,17 @@
 /**
  * TEST users for local development.
  *
- * Until the frontend is integrated with the API, the (mock) AuthService checks
- * logins against this list. The same user was also created in the local
- * Postgres (via POST /users), so it keeps working after the integration.
+ * They are created in the local Postgres by `node scripts/seed-dev.mjs`, which reads the
+ * same file (dev-users.json). In `ng serve`, the login screen offers them as shortcuts.
  *
  * Never put real credentials here.
  */
+import users from './dev-users.json';
+
 export interface DevUser {
-  id: string;
   name: string;
   email: string;
   password: string;
 }
 
-export const DEV_USERS: readonly DevUser[] = [
-  {
-    id: 'dev-user-1',
-    name: 'Minty Tester',
-    email: 'tester@minty.test',
-    password: 'Minty6690ed2026',
-  },
-];
+export const DEV_USERS: readonly DevUser[] = users;

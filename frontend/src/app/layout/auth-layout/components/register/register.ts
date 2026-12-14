@@ -8,7 +8,8 @@ import {
   Validators,
 } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthError, AuthService } from '../../../../core/auth/auth.service';
+import { ApiError } from '../../../../core/api/api';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 /** Same rules as the backend (Domain/ValueObject/Password.php). */
 const PASSWORD_RULES = [
@@ -83,7 +84,7 @@ export class Register {
       // Pass the email through navigation state, not the URL
       await this.router.navigate(['/login'], { queryParams: { registered: 1 }, state: { email: email.trim() } });
     } catch (err) {
-      this.error.set(err instanceof AuthError ? err.message : 'Something went wrong. Please try again.');
+      this.error.set(ApiError.from(err).message);
       this.triggerShake();
     } finally {
       this.loading.set(false);
