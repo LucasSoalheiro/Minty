@@ -1,0 +1,95 @@
+<div class="page">
+  <!-- Large title -->
+  <header class="page-head">
+    <p class="eyebrow">{{ today }}</p>
+    <h2 class="large-title">{{ greeting }}, {{ firstName() }}</h2>
+  </header>
+
+  <!-- Balance + quick actions -->
+  <section class="hero-card" aria-labelledby="balance-label">
+    <div class="hero-card__glow" aria-hidden="true"></div>
+    <p id="balance-label" class="hero-card__label">Total balance</p>
+    <p class="hero-card__value">{{ money(totalBalance) }}</p>
+    <p class="hero-card__meta">Across {{ accounts.length }} active accounts</p>
+
+    <div class="actions">
+      @for (action of quickActions; track action.label) {
+        <a class="action" [routerLink]="action.route">
+          <span class="action__icon"><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
+          <span class="action__label">{{ action.label }}</span>
+        </a>
+      }
+    </div>
+  </section>
+
+  <!-- Stats -->
+  <section class="stats" aria-label="This month">
+    <article class="stat">
+      <span class="stat__icon stat__icon--in"><svg pIcon="arrow-down-left" size="16" aria-hidden="true"></svg></span>
+      <p class="stat__label">Money in</p>
+      <p class="stat__value">{{ money(incoming) }}</p>
+    </article>
+    <article class="stat">
+      <span class="stat__icon stat__icon--out"><svg pIcon="arrow-up-right" size="16" aria-hidden="true"></svg></span>
+      <p class="stat__label">Money out</p>
+      <p class="stat__value">{{ money(outgoing) }}</p>
+    </article>
+    <article class="stat">
+      <span class="stat__icon stat__icon--pending"><svg pIcon="clock" size="16" aria-hidden="true"></svg></span>
+      <p class="stat__label">Pending</p>
+      <p class="stat__value">{{ pendingCount }} <small>{{ pendingCount === 1 ? 'transfer' : 'transfers' }}</small></p>
+    </article>
+  </section>
+
+  <div class="columns">
+    <!-- Accounts -->
+    <section class="group" aria-labelledby="accounts-title">
+      <header class="group__head">
+        <h3 id="accounts-title">Accounts</h3>
+        <a routerLink="/dashboard/accounts" class="see-all">See all</a>
+      </header>
+      <div class="list">
+        @for (account of accounts; track account.id; let i = $index) {
+          <a class="row" [routerLink]="['/dashboard/accounts', account.id]">
+            <span class="badge" [class.badge--primary]="i === 0">{{ account.name.charAt(0) }}</span>
+            <span class="row__text">
+              <strong>{{ account.name }}</strong>
+              <small>Active</small>
+            </span>
+            <span class="row__amount">{{ money(account.balance) }}</span>
+            <svg pIcon="chevron-right" size="12" class="row__chevron" aria-hidden="true"></svg>
+          </a>
+        }
+      </div>
+    </section>
+
+    <!-- Recent activity -->
+    <section class="group" aria-labelledby="activity-title">
+      <header class="group__head">
+        <h3 id="activity-title">Recent activity</h3>
+        <a [routerLink]="['/dashboard/accounts', 'acc-carteira', 'transactions']" class="see-all">See all</a>
+      </header>
+      <div class="list">
+        @for (tx of recent; track tx.id) {
+          <div class="row" [class.row--muted]="tx.status === 'CANCELLED'">
+            <span class="badge" [class.badge--in]="tx.type === 'INFLOW'">
+              <svg [pIcon]="tx.type === 'INFLOW' ? 'arrow-down-left' : 'arrow-up-right'" size="14" aria-hidden="true"></svg>
+            </span>
+            <span class="row__text">
+              <strong>{{ tx.description }}</strong>
+              <small>{{ tx.category }} · {{ tx.date }}</small>
+            </span>
+            <span class="row__end">
+              <span class="row__amount" [class.is-in]="tx.type === 'INFLOW'">
+                {{ tx.type === 'INFLOW' ? '+' : '−' }}{{ money(tx.amount) }}
+              </span>
+              @if (tx.status !== 'DONE') {
+                <span class="pill" [class.pill--pending]="tx.status === 'PENDING'">{{ statusLabel(tx.status) }}</span>
+              }
+            </span>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+</div>

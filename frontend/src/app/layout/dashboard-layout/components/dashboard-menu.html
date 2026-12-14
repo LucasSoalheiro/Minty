@@ -1,0 +1,124 @@
+<div class="shell">
+  <!-- ========== Sidebar (desktop) ========== -->
+  <aside class="sidebar" aria-label="Main navigation">
+    <a routerLink="/dashboard" class="sidebar__brand">
+      <img src="/img/minty-icon.png" alt="" />
+      <span>Minty</span>
+    </a>
+
+    <nav class="sidebar__nav">
+      @for (group of navGroups; track group.label) {
+        <section class="nav-group">
+          <h2 class="nav-group__label">{{ group.label }}</h2>
+          @for (item of group.items; track item.route) {
+            <a
+              class="nav-item"
+              [routerLink]="item.route"
+              routerLinkActive="is-active"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+            >
+              <svg [pIcon]="item.icon" size="18" aria-hidden="true"></svg>
+              <span>{{ item.label }}</span>
+            </a>
+          }
+        </section>
+      }
+    </nav>
+
+    <div class="sidebar__footer">
+      <a routerLink="/dashboard/profile" class="user-card">
+        <span class="avatar">{{ initials() }}</span>
+        <span class="user-card__text">
+          <strong>{{ user()?.name ?? 'Guest' }}</strong>
+          <small>{{ user()?.email }}</small>
+        </span>
+      </a>
+      <a routerLink="/logout" class="nav-item nav-item--quiet">
+        <svg pIcon="sign-out" size="18" aria-hidden="true"></svg>
+        <span>Sign out</span>
+      </a>
+    </div>
+  </aside>
+
+  <!-- ========== Content ========== -->
+  <div class="content">
+    <header class="topbar">
+      <img src="/img/minty-icon.png" alt="" class="topbar__icon" />
+      <h1 class="topbar__title">{{ pageTitle() }}</h1>
+      <a routerLink="/dashboard/profile" class="avatar avatar--sm" [attr.aria-label]="'Profile of ' + (user()?.name ?? 'user')">
+        {{ initials() }}
+      </a>
+    </header>
+
+    <ng-content />
+  </div>
+
+  <!-- ========== Tab bar (mobile) ========== -->
+  <nav class="tabbar" aria-label="Main navigation">
+    @for (item of tabItems; track item.route) {
+      <a
+        class="tab"
+        [routerLink]="item.route"
+        routerLinkActive="is-active"
+        ariaCurrentWhenActive="page"
+        [routerLinkActiveOptions]="{ exact: item.exact ?? false }"
+      >
+        <svg [pIcon]="item.icon" size="20" aria-hidden="true"></svg>
+        <span>{{ item.label }}</span>
+      </a>
+    }
+    <button
+      type="button"
+      class="tab"
+      [class.is-active]="moreActive() || moreOpen()"
+      (click)="moreOpen.set(true)"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="moreOpen()"
+    >
+      <svg pIcon="ellipsis-h" size="20" aria-hidden="true"></svg>
+      <span>More</span>
+    </button>
+  </nav>
+
+  <!-- ========== "More" sheet (mobile) ========== -->
+  <div class="sheet-scrim" [class.is-open]="moreOpen()" (click)="moreOpen.set(false)" aria-hidden="true"></div>
+  <section
+    class="sheet"
+    [class.is-open]="moreOpen()"
+    role="dialog"
+    aria-modal="true"
+    aria-label="More"
+    [attr.inert]="moreOpen() ? null : ''"
+  >
+    <span class="sheet__grabber" aria-hidden="true"></span>
+
+    <a routerLink="/dashboard/profile" class="user-card user-card--sheet" (click)="moreOpen.set(false)">
+      <span class="avatar">{{ initials() }}</span>
+      <span class="user-card__text">
+        <strong>{{ user()?.name ?? 'Guest' }}</strong>
+        <small>{{ user()?.email }}</small>
+      </span>
+      <svg pIcon="chevron-right" size="14" aria-hidden="true"></svg>
+    </a>
+
+    <div class="sheet__group">
+      @for (item of moreItems; track item.route) {
+        <a class="sheet__row" [routerLink]="item.route" (click)="moreOpen.set(false)">
+          <svg [pIcon]="item.icon" size="18" aria-hidden="true"></svg>
+          <span>{{ item.label }}</span>
+          <svg pIcon="chevron-right" size="14" class="sheet__chevron" aria-hidden="true"></svg>
+        </a>
+      }
+    </div>
+
+    <div class="sheet__group">
+      <a class="sheet__row sheet__row--danger" routerLink="/logout" (click)="moreOpen.set(false)">
+        <svg pIcon="sign-out" size="18" aria-hidden="true"></svg>
+        <span>Sign out</span>
+      </a>
+    </div>
+
+    <button type="button" class="sheet__close" (click)="moreOpen.set(false)">Done</button>
+  </section>
+</div>
