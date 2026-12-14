@@ -54,6 +54,7 @@ O backend é projetado em torno de práticas de Clean Architecture e Domain-Driv
 *   **Estilização Premium**: Emprega o **Tailwind CSS v4.0** integrado diretamente com PostCSS no pipeline de compilação, proporcionando um ambiente de estilização rápido, moderno e livre de configurações pesadas.
 *   **Layout Modular**: A interface possui um esqueleto de navegação constituído por componentes em `components/` ([Header](frontend/src/app/components/header/), [Footer](frontend/src/app/components/footer/) e [Sidebar](frontend/src/app/components/sidebar/)) e uma tela inicial de [Login](frontend/src/app/login/).
 *   **Testes Ágeis**: Substituição do Karma tradicional pelo **Vitest**, fornecendo testes unitários mais rápidos para a aplicação.
+*   **Novo Visual com Apple Design**: O visual da aplicação está sendo redefinido com a skill [apple-design](https://github.com/emilkowalski/skills), baseada nos princípios de interface das palestras de design da Apple (WWDC): resposta imediata ao toque, materiais translúcidos, tipografia ajustada por tamanho, padrões familiares de macOS/iOS e suporte a movimento e transparência reduzidos. Já foram redesenhados a página pública, o login, o cadastro e a estrutura do dashboard; os detalhes estão no [README do frontend](frontend/README.md#design-visual-apple-design).
 
 ---
 

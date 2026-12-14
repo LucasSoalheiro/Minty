@@ -7,12 +7,13 @@ Interface do Minty, uma aplicação de controle financeiro pessoal e transferên
 O frontend está em desenvolvimento e funciona como um protótipo navegável:
 
 - Página pública com apresentação do produto, menu responsivo e animações de entrada ao rolar.
-- Layout de login e cadastro, alternados dentro de `/auth-login`.
-- Dashboard com menu responsivo e páginas carregadas sob demanda.
+- Telas de login e cadastro em `/login` e `/register`, com validação inline e autenticação simulada.
+- Dashboard com sidebar no desktop, barra de abas no mobile e páginas carregadas sob demanda.
+- Visual sendo redefinido com a skill **Apple Design** (veja [Design visual](#design-visual-apple-design)).
 - Dados demonstrativos de contas e transações.
 - Tema compartilhado entre PrimeNG e Tailwind.
 
-A autenticação e os formulários ainda não estão integrados à API. Não há guard de autenticação nas rotas: o dashboard pode ser acessado diretamente para visualizar o protótipo. Botões, filtros e ações financeiras ainda incluem controles apenas visuais; o link de saída navega para o login, sem invalidar uma sessão no backend.
+A autenticação e os formulários ainda não estão integrados à API. O login usa um `AuthService` simulado ([auth.service.ts](src/app/core/auth/auth.service.ts)) que valida contra os usuários de teste em [dev-users.ts](src/app/core/auth/dev-users.ts); em `ng serve`, o botão "Fill in test account" preenche o formulário. O dashboard é protegido por guard e redireciona para `/login` quem não está logado. Botões, filtros e ações financeiras ainda incluem controles apenas visuais.
 
 ## Tecnologias
 
@@ -30,6 +31,25 @@ Versões declaradas em `package.json`:
 
 Os componentes utilizam a abordagem standalone, com estilos em Tailwind e SCSS.
 
+## Design visual (Apple Design)
+
+O visual da aplicação está sendo redefinido com a skill [apple-design](https://github.com/emilkowalski/skills), que traduz para a web os princípios de interface das palestras de design da Apple (WWDC). As telas já redesenhadas seguem estas regras:
+
+- **Resposta imediata:** botões e links reagem no pointer-down (`:active` com `scale`), sem esperar o clique terminar.
+- **Materiais translúcidos:** header, sidebar, barra de abas e painéis usam `backdrop-filter` para que o conteúdo role por baixo, em vez de barras opacas.
+- **Tipografia por tamanho:** títulos grandes com tracking negativo e leading curto; textos pequenos com espaçamento neutro.
+- **Padrões familiares:** sidebar no estilo macOS no desktop, barra de abas e painel inferior no estilo iOS no mobile, listas agrupadas com separadores finos.
+- **Movimento com propósito:** entradas e saídas pelo mesmo caminho, curvas suaves e sem animações em loop desnecessárias.
+- **Acessibilidade:** `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast` têm alternativas mais simples.
+
+Já redesenhados: página pública (exceto a seção de abertura, mantida no visual original), login, cadastro e a estrutura do dashboard com a página Overview. As demais páginas do dashboard serão migradas em seguida.
+
+Para usar a mesma skill no Claude Code, rode na raiz do repositório:
+
+```bash
+npx skills add https://github.com/emilkowalski/skills --skill apple-design
+```
+
 ## Executar localmente
 
 A partir da raiz do repositório:
@@ -44,7 +64,7 @@ npm start
 
 O arquivo `.nvmrc` fixa o Node.js em `v24.18.0`; o `package.json` declara npm `11.6.2`. Caso não use nvm, utilize a versão de Node indicada nesse arquivo.
 
-Acesse [localhost:4200](http://localhost:4200). Para abrir o protótipo interno, acesse [localhost:4200/dashboard](http://localhost:4200/dashboard). Não é necessário iniciar o backend para visualizar os dados demonstrativos.
+Acesse [localhost:4200](http://localhost:4200). Para abrir o protótipo interno, entre em [localhost:4200/login](http://localhost:4200/login) com o usuário de teste (botão "Fill in test account"). Não é necessário iniciar o backend para visualizar os dados demonstrativos.
 
 ## Comandos
 
@@ -71,7 +91,10 @@ Definidas em [app.routes.ts](src/app/app.routes.ts).
 | Rota | Página |
 | --- | --- |
 | `/` | Página pública |
-| `/auth-login` | Login e cadastro |
+| `/login` | Login |
+| `/register` | Cadastro |
+| `/auth-login` | Redireciona para `/login` |
+| `/logout` | Encerra a sessão e volta ao login |
 | `/dashboard` | Visão geral |
 | `/dashboard/accounts` | Contas |
 | `/dashboard/accounts/new` | Nova conta |
@@ -83,7 +106,7 @@ Definidas em [app.routes.ts](src/app/app.routes.ts).
 | `/dashboard/profile` | Perfil |
 | Demais caminhos | Página não encontrada |
 
-As páginas de `/dashboard` são rotas filhas do `DashboardLayout`. O menu e o cabeçalho permanecem montados, enquanto o `router-outlet` exibe a página selecionada.
+As páginas de `/dashboard` são rotas filhas do `DashboardLayout` e exigem login (`authGuard`). O menu e o cabeçalho permanecem montados, enquanto o `router-outlet` exibe a página selecionada. `/login` e `/register` usam o `guestGuard`, que manda para o dashboard quem já está logado.
 
 Exemplo com uma conta demonstrativa: `/dashboard/accounts/acc-carteira`.
 
@@ -97,14 +120,15 @@ frontend/
 │   │   ├── app.config.ts             # Providers e configuração PrimeNG
 │   │   ├── app.routes.ts             # Rotas públicas e dashboard
 │   │   ├── mypreset.ts               # Paleta e tokens do tema Aura
+│   │   ├── core/auth/                # AuthService simulado, guards e usuários de teste
 │   │   └── layout/
 │   │       ├── public-layout/
 │   │       │   ├── Components/       # Header, hero e footer
 │   │       │   └── components-reveal.ts
 │   │       ├── auth-layout/
-│   │       │   └── components/       # Form, login, cadastro e menu mobile
+│   │       │   └── components/       # Login, cadastro e estilos compartilhados
 │   │       ├── dashboard-layout/
-│   │       │   ├── components/       # Menu compartilhado
+│   │       │   ├── components/       # Sidebar, barra de abas e painel "More"
 │   │       │   ├── mock/mock-data.ts # Contas, transações e formatação monetária
 │   │       │   └── pages/
 │   │       │       ├── account/      # Contas, criação, detalhes e extrato
