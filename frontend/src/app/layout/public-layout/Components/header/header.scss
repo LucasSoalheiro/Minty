@@ -1,16 +1,26 @@
+/*
+ * The host is what sticks. The gap above the floating header is host PADDING:
+ * a margin on the inner <header> would collapse through the host and scroll away.
+ */
 :host {
   position: sticky;
   top: 0;
   z-index: 20;
   display: block;
+  padding: 0.5rem 0.5rem 0;
+  // The transparent gap must not block clicks on the content underneath
+  pointer-events: none;
 }
 
-/* Translucent material (Apple): content scrolls underneath the header. */
+/* Translucent material (Apple): content scrolls underneath the floating header. */
 .site-header {
+  pointer-events: auto;
   background: rgb(255 255 255 / 0.72);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 1px 0 rgb(15 23 42 / 0.06);
+  box-shadow:
+    0 0 0 1px rgb(15 23 42 / 0.06),
+    0 8px 24px -12px rgb(15 23 42 / 0.18);
 }
 
 .site-header__inner {

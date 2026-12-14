@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "minty-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "port": 4200
+    },
+    {
+      "name": "minty-backend",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "cd backend && C:\\Users\\gustavo.torelli\\AppData\\Local\\Microsoft\\WinGet\\Packages\\PHP.PHP.NTS.8.4_Microsoft.Winget.Source_8wekyb3d8bbwe\\php.exe -S localhost:8000 index.php"],
+      "port": 8000
+    }
+  ]
+}
