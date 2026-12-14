@@ -625,6 +625,91 @@ select.input {
   }
 }
 
+
+/* ---------- Status: alerts, loading, field errors ---------- */
+.alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.75rem 0.875rem;
+  border-radius: 0.875rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  animation: page-in 240ms ease-out both;
+
+  &--error {
+    background: rgb(254 242 242);
+    color: rgb(185 28 28);
+  }
+
+  &--success {
+    background: var(--p-primary-50);
+    color: var(--p-primary-800);
+  }
+}
+
+.field__error {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: rgb(220 38 38);
+}
+
+.input.is-invalid {
+  background: #fff;
+  border-color: rgb(239 68 68);
+  box-shadow: 0 0 0 4px rgb(239 68 68 / 0.12);
+}
+
+.skeleton {
+  border-radius: 1.125rem;
+  background: linear-gradient(90deg, var(--p-surface-100), var(--p-surface-200), var(--p-surface-100));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.spinner {
+  width: 1rem;
+  height: 1rem;
+  border: 2px solid rgb(255 255 255 / 0.35);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 700ms linear infinite;
+
+  &--dark {
+    border-color: var(--p-surface-200);
+    border-top-color: var(--p-surface-600);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sheet-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .page {
     animation: fade 200ms ease both;

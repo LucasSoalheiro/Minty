@@ -1,0 +1,187 @@
+<div class="page">
+  <a routerLink="/dashboard/accounts" class="back-link">
+    <svg pIcon="chevron-left" size="12" aria-hidden="true"></svg>
+    Accounts
+  </a>
+
+  @if (account(); as account) {
+    @if (notice(); as message) {
+      <p class="alert alert--success" role="status">{{ message }}</p>
+    }
+
+    <section class="account-hero" [class.is-inactive]="!account.isActive" aria-labelledby="account-name">
+      <div class="account-hero__glow" aria-hidden="true"></div>
+      <div class="account-hero__top">
+        <div>
+          <span class="account-hero__status">{{ account.isActive ? 'Active' : 'Deactivated' }}</span>
+          <h2 id="account-name" class="account-hero__name">{{ account.name }}</h2>
+          <button type="button" class="account-hero__id" (click)="copyId()" [attr.aria-label]="'Copy account ID ' + account.id">
+            ID {{ account.id.slice(0, 8) }}…
+            <svg [pIcon]="copied() ? 'check' : 'copy'" size="12" aria-hidden="true"></svg>
+            <span class="sr-only" aria-live="polite">{{ copied() ? 'Copied' : '' }}</span>
+          </button>
+        </div>
+        <div class="account-hero__balance">
+          <p>{{ account.isActive ? 'Available balance' : 'Final balance' }}</p>
+          <strong>{{ money(account.balance) }}</strong>
+        </div>
+      </div>
+
+      <div class="account-hero__actions">
+        <button type="button" class="hero-action" [disabled]="!account.isActive" (click)="openMovement('deposit')">
+          <span><svg pIcon="arrow-down" size="18" aria-hidden="true"></svg></span>
+          Deposit
+        </button>
+        <button type="button" class="hero-action" [disabled]="!account.isActive" (click)="openMovement('withdraw')">
+          <span><svg pIcon="arrow-up" size="18" aria-hidden="true"></svg></span>
+          Withdraw
+        </button>
+        @if (account.isActive) {
+          <a class="hero-action" routerLink="/dashboard/transfer" [queryParams]="{ from: account.id }">
+            <span><svg pIcon="send" size="18" aria-hidden="true"></svg></span>
+            Transfer
+          </a>
+        } @else {
+          <button type="button" class="hero-action" disabled>
+            <span><svg pIcon="send" size="18" aria-hidden="true"></svg></span>
+            Transfer
+          </button>
+        }
+        <button type="button" class="hero-action" [disabled]="!account.isActive" (click)="renameOpen.set(true)">
+          <span><svg pIcon="pencil" size="18" aria-hidden="true"></svg></span>
+          Edit
+        </button>
+      </div>
+    </section>
+
+    @if (!account.isActive) {
+      <p class="note">
+        <strong>Deactivated.</strong> This account is kept for history and can’t receive deposits, withdrawals or transfers.
+      </p>
+    }
+
+    <section aria-labelledby="latest-title">
+      <header class="group-head">
+        <h3 id="latest-title" class="section-title">Latest transactions</h3>
+        <a [routerLink]="['/dashboard/accounts', account.id, 'transactions']" class="see-all">Full statement</a>
+      </header>
+      <div class="list">
+        @for (item of latest(); track item.id) {
+          <div class="row" [class.row--muted]="item.status === 'CANCELLED'">
+            <span class="badge" [class.badge--in]="item.type === 'INFLOW'">
+              <svg [pIcon]="item.type === 'INFLOW' ? 'arrow-down-left' : 'arrow-up-right'" size="14" aria-hidden="true"></svg>
+            </span>
+            <span class="row__text">
+              <strong>{{ item.description || finance.categoryName()(item.categoryId) }}</strong>
+              <small>{{ finance.categoryName()(item.categoryId) }} · {{ formatDate(item.createdAt) }}</small>
+            </span>
+            <span class="row__end">
+              <span class="amount" [class.is-in]="item.type === 'INFLOW'">
+                {{ item.type === 'INFLOW' ? '+' : '−' }}{{ money(item.amount) }}
+              </span>
+              @if (item.status !== 'DONE') {
+                <span class="pill" [class.pill--pending]="item.status === 'PENDING'">{{ statusLabel(item.status) }}</span>
+              }
+            </span>
+          </div>
+        } @empty {
+          <div class="row">
+            <span class="row__text"><small>{{ loadingLatest() ? 'Loading…' : 'No transactions yet.' }}</small></span>
+          </div>
+        }
+      </div>
+    </section>
+
+    @if (account.isActive) {
+      <div class="list">
+        <button type="button" class="row danger-row" (click)="deactivateOpen.set(true)">
+          <svg pIcon="ban" size="16" aria-hidden="true"></svg>
+          Deactivate this account
+        </button>
+      </div>
+    }
+
+    <!-- Deposit / Withdraw -->
+    <app-sheet
+      [open]="movementOpen()"
+      (openChange)="!$event && movement.set(null)"
+      [title]="movement() === 'withdraw' ? 'Withdraw' : 'Deposit'"
+      [subtitle]="account.name + ' · ' + money(account.balance)"
+    >
+      <form #movementForm class="form" (submit)="$event.preventDefault(); submitMovement(amount.value, category.value, description.value)" novalidate>
+        @if (sheetError(); as message) {
+          <p class="alert alert--error" role="alert">{{ message }}</p>
+        }
+        <label class="field">
+          <span class="field__label">Amount</span>
+          <span class="input input-group" [class.is-invalid]="amountError()">
+            <span>R$</span>
+            <input #amount inputmode="decimal" placeholder="0.00" aria-label="Amount in reais" (input)="amountError.set(false)" />
+          </span>
+          @if (amountError()) {
+            <p class="field__error">Enter an amount greater than zero.</p>
+          }
+        </label>
+        <label class="field">
+          <span class="field__label">Category</span>
+          <select #category class="input">
+            @for (c of finance.activeCategories(); track c.id) {
+              <option [value]="c.id">{{ c.name }}</option>
+            }
+          </select>
+          @if (!finance.activeCategories().length) {
+            <p class="field__error">Create a category first, in Categories.</p>
+          }
+        </label>
+        <label class="field">
+          <span class="field__label">Description <span class="text-surface-400">(optional)</span></span>
+          <input #description class="input" placeholder="What is this for?" />
+        </label>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn--secondary" (click)="movement.set(null)">Cancel</button>
+          <button type="submit" class="btn btn--primary" [disabled]="saving() || !finance.activeCategories().length">
+            @if (saving()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            {{ movement() === 'withdraw' ? 'Withdraw' : 'Deposit' }}
+          </button>
+        </div>
+      </form>
+    </app-sheet>
+
+    <!-- Rename -->
+    <app-sheet [(open)]="renameOpen" title="Rename account">
+      <form class="form" (submit)="$event.preventDefault(); submitRename(newName.value)" novalidate>
+        @if (sheetError(); as message) {
+          <p class="alert alert--error" role="alert">{{ message }}</p>
+        }
+        <label class="field">
+          <span class="field__label">Account name</span>
+          <input #newName class="input" [value]="account.name" />
+        </label>
+        <div class="sheet-actions">
+          <button type="button" class="btn btn--secondary" (click)="renameOpen.set(false)">Cancel</button>
+          <button type="submit" class="btn btn--primary" [disabled]="saving()">Save</button>
+        </div>
+      </form>
+    </app-sheet>
+
+    <!-- Deactivate -->
+    <app-sheet [(open)]="deactivateOpen" title="Deactivate this account?" subtitle="Its transactions stay saved, but you won’t be able to move money in or out. This can’t be undone.">
+      @if (sheetError(); as message) {
+        <p class="alert alert--error" role="alert">{{ message }}</p>
+      }
+      <div class="sheet-actions">
+        <button type="button" class="btn btn--secondary" (click)="deactivateOpen.set(false)">Cancel</button>
+        <button type="button" class="btn btn--danger" [disabled]="saving()" (click)="confirmDeactivate()">Deactivate</button>
+      </div>
+    </app-sheet>
+  } @else if (finance.loaded()) {
+    <div class="empty">
+      <strong>Account not found</strong>
+      It may belong to another user or have been removed.
+    </div>
+  } @else {
+    <div class="skeleton" style="height: 14rem"></div>
+  }
+</div>

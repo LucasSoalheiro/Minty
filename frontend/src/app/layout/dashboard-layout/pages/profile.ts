@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
+import { ApiError } from '../../../core/api/api';
 import { AuthService } from '../../../core/auth/auth.service';
+import { FinanceService } from '../../../core/data/finance.service';
+import { initials } from '../../../core/data/format';
 
 /** Same rules as the backend (Domain/ValueObject/Password.php). */
 const PASSWORD_RULES = [
@@ -9,6 +12,8 @@ const PASSWORD_RULES = [
   { id: 'letter', label: 'A letter', test: (v: string) => /[A-Za-z]/.test(v) },
   { id: 'number', label: 'A number', test: (v: string) => /\d/.test(v) },
 ];
+
+type Status = { kind: 'success' | 'error'; text: string } | null;
 
 @Component({
   imports: [RouterLink, PIcon],
@@ -65,39 +70,67 @@ const PASSWORD_RULES = [
       </header>
 
       <div class="grid gap-6 xl:grid-cols-2 xl:items-start">
-        <form class="card form" (submit)="$event.preventDefault()">
-          <div class="profile-card">
-            <span class="avatar-lg">{{ initials() }}</span>
-            <div>
-              <h3 class="section-title">Personal details</h3>
-              <p class="field__hint">Your account information.</p>
+        <div class="flex flex-col gap-6">
+          <!-- Name -->
+          <form class="card form" (submit)="$event.preventDefault(); saveName(name.value)" novalidate>
+            <div class="profile-card">
+              <span class="avatar-lg">{{ userInitials() }}</span>
+              <div>
+                <h3 class="section-title">Personal details</h3>
+                <p class="field__hint">{{ user()?.email }}</p>
+              </div>
             </div>
-          </div>
-          <label class="field">
-            <span class="field__label">Name</span>
-            <input class="input" [value]="user()?.name ?? ''" autocomplete="name" />
-          </label>
-          <label class="field">
-            <span class="field__label">Email</span>
-            <input class="input" type="email" [value]="user()?.email ?? ''" autocomplete="email" />
-          </label>
-          <div class="form-actions">
-            <button type="submit" class="btn btn--primary">Save changes</button>
-          </div>
-        </form>
+            @if (nameStatus(); as s) {
+              <p class="alert" [class.alert--success]="s.kind === 'success'" [class.alert--error]="s.kind === 'error'" role="status">{{ s.text }}</p>
+            }
+            <label class="field">
+              <span class="field__label">Name</span>
+              <input #name class="input" [value]="user()?.name ?? ''" autocomplete="name" />
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--primary" [disabled]="busy() === 'name'">Save name</button>
+            </div>
+          </form>
 
-        <form class="card form" (submit)="$event.preventDefault()">
+          <!-- Email -->
+          <form class="card form" (submit)="$event.preventDefault(); saveEmail(email.value, emailPassword.value)" novalidate>
+            <div>
+              <h3 class="section-title">Email</h3>
+              <p class="field__hint">Confirm with your password to change it.</p>
+            </div>
+            @if (emailStatus(); as s) {
+              <p class="alert" [class.alert--success]="s.kind === 'success'" [class.alert--error]="s.kind === 'error'" role="status">{{ s.text }}</p>
+            }
+            <label class="field">
+              <span class="field__label">New email</span>
+              <input #email class="input" type="email" [value]="user()?.email ?? ''" autocomplete="email" />
+            </label>
+            <label class="field">
+              <span class="field__label">Password</span>
+              <input #emailPassword class="input" type="password" autocomplete="current-password" />
+            </label>
+            <div class="form-actions">
+              <button type="submit" class="btn btn--secondary" [disabled]="busy() === 'email'">Change email</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Password -->
+        <form class="card form" (submit)="$event.preventDefault(); savePassword(current.value, next.value, confirm.value)" novalidate>
           <div>
             <h3 class="section-title">Security</h3>
             <p class="field__hint">Update your sign-in password.</p>
           </div>
+          @if (passwordStatus(); as s) {
+            <p class="alert" [class.alert--success]="s.kind === 'success'" [class.alert--error]="s.kind === 'error'" role="status">{{ s.text }}</p>
+          }
           <label class="field">
             <span class="field__label">Current password</span>
-            <input class="input" type="password" autocomplete="current-password" />
+            <input #current class="input" type="password" autocomplete="current-password" />
           </label>
           <label class="field">
             <span class="field__label">New password</span>
-            <input class="input" type="password" autocomplete="new-password" (input)="newPassword.set($any($event.target).value)" />
+            <input #next class="input" type="password" autocomplete="new-password" (input)="newPassword.set(next.value)" />
             <ul class="reqs" aria-label="Password requirements">
               @for (rule of rules(); track rule.id) {
                 <li class="req" [class.is-met]="rule.met">
@@ -109,10 +142,10 @@ const PASSWORD_RULES = [
           </label>
           <label class="field">
             <span class="field__label">Confirm new password</span>
-            <input class="input" type="password" autocomplete="new-password" />
+            <input #confirm class="input" type="password" autocomplete="new-password" />
           </label>
           <div class="form-actions">
-            <button type="submit" class="btn btn--secondary">Change password</button>
+            <button type="submit" class="btn btn--secondary" [disabled]="busy() === 'password'">Change password</button>
           </div>
         </form>
       </div>
@@ -128,13 +161,63 @@ const PASSWORD_RULES = [
 })
 export class Profile {
   private readonly auth = inject(AuthService);
+  private readonly finance = inject(FinanceService);
 
   protected readonly user = this.auth.user;
-  protected readonly initials = computed(() => {
-    const parts = (this.user()?.name ?? '').trim().split(/\s+/).filter(Boolean);
-    return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || 'M';
-  });
+  protected readonly userInitials = computed(() => initials(this.user()?.name));
 
   protected readonly newPassword = signal('');
   protected readonly rules = computed(() => PASSWORD_RULES.map((r) => ({ ...r, met: r.test(this.newPassword()) })));
+
+  protected readonly busy = signal<'name' | 'email' | 'password' | null>(null);
+  protected readonly nameStatus = signal<Status>(null);
+  protected readonly emailStatus = signal<Status>(null);
+  protected readonly passwordStatus = signal<Status>(null);
+
+  protected saveName(name: string): Promise<void> {
+    return this.run('name', this.nameStatus, async () => {
+      if (!name.trim()) throw new ApiError(400, 'LOCAL', 'Enter your name.');
+      await this.finance.updateName(this.user()!.email, name);
+      await this.auth.loadMe();
+      return 'Name updated.';
+    });
+  }
+
+  protected saveEmail(email: string, password: string): Promise<void> {
+    return this.run('email', this.emailStatus, async () => {
+      if (!password) throw new ApiError(400, 'LOCAL', 'Enter your password to confirm.');
+      await this.finance.updateEmail(email, password);
+      await this.auth.loadMe();
+      return 'Email updated.';
+    });
+  }
+
+  protected savePassword(current: string, next: string, confirm: string): Promise<void> {
+    return this.run('password', this.passwordStatus, async () => {
+      if (!current) throw new ApiError(400, 'LOCAL', 'Enter your current password.');
+      if (!PASSWORD_RULES.every((r) => r.test(next))) {
+        throw new ApiError(400, 'LOCAL', 'Use at least 8 characters, with a letter and a number.');
+      }
+      if (next !== confirm) throw new ApiError(400, 'LOCAL', 'The new passwords don’t match.');
+      await this.finance.updatePassword(this.user()!.email, current, next);
+      return 'Password changed.';
+    });
+  }
+
+  private async run(
+    kind: 'name' | 'email' | 'password',
+    status: ReturnType<typeof signal<Status>>,
+    task: () => Promise<string>,
+  ): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(kind);
+    status.set(null);
+    try {
+      status.set({ kind: 'success', text: await task() });
+    } catch (err) {
+      status.set({ kind: 'error', text: ApiError.from(err).message });
+    } finally {
+      this.busy.set(null);
+    }
+  }
 }

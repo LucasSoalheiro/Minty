@@ -166,3 +166,21 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+.account-hero.is-inactive {
+  background: linear-gradient(150deg, var(--p-surface-500), var(--p-surface-700));
+
+  .account-hero__status {
+    background: rgb(255 255 255 / 0.15);
+    color: rgb(255 255 255 / 0.85);
+  }
+}
+
+.hero-action:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+
+  span {
+    transform: none !important;
+  }
+}

@@ -360,3 +360,8 @@
     opacity: 0;
   }
 }
+
+.action.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

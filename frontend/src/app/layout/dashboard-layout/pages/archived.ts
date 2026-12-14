@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { archivedAccounts, categories, money } from '../mock/mock-data';
+import { FinanceService } from '../../../core/data/finance.service';
+import { money } from '../../../core/data/format';
 
 @Component({
-  imports: [PIcon],
+  imports: [PIcon, RouterLink],
   styleUrl: './dashboard-ui.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -16,17 +18,17 @@ import { archivedAccounts, categories, money } from '../mock/mock-data';
 
       <div class="segmented" role="tablist" aria-label="Archived items">
         <button type="button" role="tab" class="segment" [class.is-active]="tab() === 'accounts'" [attr.aria-selected]="tab() === 'accounts'" (click)="tab.set('accounts')">
-          Accounts<small>{{ accounts.length }}</small>
+          Accounts<small>{{ finance.inactiveAccounts().length }}</small>
         </button>
         <button type="button" role="tab" class="segment" [class.is-active]="tab() === 'categories'" [attr.aria-selected]="tab() === 'categories'" (click)="tab.set('categories')">
-          Categories<small>{{ inactiveCategories.length }}</small>
+          Categories<small>{{ finance.inactiveCategories().length }}</small>
         </button>
       </div>
 
       <div class="list">
         @if (tab() === 'accounts') {
-          @for (account of accounts; track account.id) {
-            <button type="button" class="row w-full text-left">
+          @for (account of finance.inactiveAccounts(); track account.id) {
+            <a class="row" [routerLink]="['/dashboard/accounts', account.id, 'transactions']">
               <span class="icon-tile icon-tile--neutral" style="width: 2.25rem; height: 2.25rem; border-radius: 0.625rem">
                 <svg pIcon="inbox" size="16" aria-hidden="true"></svg>
               </span>
@@ -36,20 +38,24 @@ import { archivedAccounts, categories, money } from '../mock/mock-data';
               </span>
               <span class="see-all text-sm">View history</span>
               <svg pIcon="chevron-right" size="12" class="text-surface-300" aria-hidden="true"></svg>
-            </button>
+            </a>
+          } @empty {
+            <div class="row"><span class="row__text"><small>No deactivated accounts.</small></span></div>
           }
         } @else {
-          @for (category of inactiveCategories; track category.id) {
+          @for (category of finance.inactiveCategories(); track category.id) {
             <div class="row">
               <span class="icon-tile icon-tile--neutral" style="width: 2.25rem; height: 2.25rem; border-radius: 0.625rem">
-                <svg [pIcon]="category.icon" size="16" aria-hidden="true"></svg>
+                <svg pIcon="tag" size="16" aria-hidden="true"></svg>
               </span>
               <span class="row__text">
                 <strong>{{ category.name }}</strong>
-                <small>{{ category.description }}</small>
+                <small>{{ category.description || 'No description' }}</small>
               </span>
               <span class="pill">Inactive</span>
             </div>
+          } @empty {
+            <div class="row"><span class="row__text"><small>No inactive categories.</small></span></div>
           }
         }
       </div>
@@ -61,8 +67,7 @@ import { archivedAccounts, categories, money } from '../mock/mock-data';
   `,
 })
 export class Archived {
+  protected readonly finance = inject(FinanceService);
   protected readonly money = money;
-  protected readonly accounts = archivedAccounts;
-  protected readonly inactiveCategories = categories.filter((c) => !c.active);
   protected readonly tab = signal<'accounts' | 'categories'>('accounts');
 }

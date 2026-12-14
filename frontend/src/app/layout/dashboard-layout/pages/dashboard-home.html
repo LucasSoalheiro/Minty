@@ -9,15 +9,24 @@
   <section class="hero-card" aria-labelledby="balance-label">
     <div class="hero-card__glow" aria-hidden="true"></div>
     <p id="balance-label" class="hero-card__label">Total balance</p>
-    <p class="hero-card__value">{{ money(totalBalance) }}</p>
-    <p class="hero-card__meta">Across {{ accounts.length }} active accounts</p>
+    <p class="hero-card__value">{{ money(totalBalance()) }}</p>
+    <p class="hero-card__meta">
+      Across {{ accounts().length }} active {{ accounts().length === 1 ? 'account' : 'accounts' }}
+    </p>
 
     <div class="actions">
-      @for (action of quickActions; track action.label) {
-        <a class="action" [routerLink]="action.route">
-          <span class="action__icon"><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
-          <span class="action__label">{{ action.label }}</span>
-        </a>
+      @for (action of quickActions(); track action.label) {
+        @if (action.route) {
+          <a class="action" [routerLink]="action.route" [queryParams]="action.action ? { action: action.action } : null">
+            <span class="action__icon"><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
+            <span class="action__label">{{ action.label }}</span>
+          </a>
+        } @else {
+          <span class="action is-disabled" aria-disabled="true" title="Create an account first">
+            <span class="action__icon"><svg [pIcon]="action.icon" size="18" aria-hidden="true"></svg></span>
+            <span class="action__label">{{ action.label }}</span>
+          </span>
+        }
       }
     </div>
   </section>
@@ -26,18 +35,18 @@
   <section class="stats" aria-label="This month">
     <article class="stat">
       <span class="stat__icon stat__icon--in"><svg pIcon="arrow-down-left" size="16" aria-hidden="true"></svg></span>
-      <p class="stat__label">Money in</p>
-      <p class="stat__value">{{ money(incoming) }}</p>
+      <p class="stat__label">Money in · this month</p>
+      <p class="stat__value">{{ money(incoming()) }}</p>
     </article>
     <article class="stat">
       <span class="stat__icon stat__icon--out"><svg pIcon="arrow-up-right" size="16" aria-hidden="true"></svg></span>
-      <p class="stat__label">Money out</p>
-      <p class="stat__value">{{ money(outgoing) }}</p>
+      <p class="stat__label">Money out · this month</p>
+      <p class="stat__value">{{ money(outgoing()) }}</p>
     </article>
     <article class="stat">
       <span class="stat__icon stat__icon--pending"><svg pIcon="clock" size="16" aria-hidden="true"></svg></span>
       <p class="stat__label">Pending</p>
-      <p class="stat__value">{{ pendingCount }} <small>{{ pendingCount === 1 ? 'transfer' : 'transfers' }}</small></p>
+      <p class="stat__value">{{ pendingCount() }} <small>{{ pendingCount() === 1 ? 'transaction' : 'transactions' }}</small></p>
     </article>
   </section>
 
@@ -49,7 +58,7 @@
         <a routerLink="/dashboard/accounts" class="see-all">See all</a>
       </header>
       <div class="list">
-        @for (account of accounts; track account.id; let i = $index) {
+        @for (account of accounts(); track account.id; let i = $index) {
           <a class="row" [routerLink]="['/dashboard/accounts', account.id]">
             <span class="badge" [class.badge--primary]="i === 0">{{ account.name.charAt(0) }}</span>
             <span class="row__text">
@@ -59,6 +68,18 @@
             <span class="row__amount">{{ money(account.balance) }}</span>
             <svg pIcon="chevron-right" size="12" class="row__chevron" aria-hidden="true"></svg>
           </a>
+        } @empty {
+          @if (finance.loaded()) {
+            <a class="row" routerLink="/dashboard/accounts/new">
+              <span class="badge badge--primary"><svg pIcon="plus" size="14" aria-hidden="true"></svg></span>
+              <span class="row__text">
+                <strong>Create your first account</strong>
+                <small>Start tracking your money</small>
+              </span>
+            </a>
+          } @else {
+            <div class="row"><span class="row__text"><small>Loading…</small></span></div>
+          }
         }
       </div>
     </section>
@@ -67,17 +88,19 @@
     <section class="group" aria-labelledby="activity-title">
       <header class="group__head">
         <h3 id="activity-title">Recent activity</h3>
-        <a [routerLink]="['/dashboard/accounts', 'acc-carteira', 'transactions']" class="see-all">See all</a>
+        @if (accounts()[0]; as first) {
+          <a [routerLink]="['/dashboard/accounts', first.id, 'transactions']" class="see-all">See all</a>
+        }
       </header>
       <div class="list">
-        @for (tx of recent; track tx.id) {
+        @for (tx of recent(); track tx.id) {
           <div class="row" [class.row--muted]="tx.status === 'CANCELLED'">
             <span class="badge" [class.badge--in]="tx.type === 'INFLOW'">
               <svg [pIcon]="tx.type === 'INFLOW' ? 'arrow-down-left' : 'arrow-up-right'" size="14" aria-hidden="true"></svg>
             </span>
             <span class="row__text">
-              <strong>{{ tx.description }}</strong>
-              <small>{{ tx.category }} · {{ tx.date }}</small>
+              <strong>{{ tx.description || finance.categoryName()(tx.categoryId) }}</strong>
+              <small>{{ accountName()(tx.accountId) }} · {{ formatDate(tx.createdAt) }}</small>
             </span>
             <span class="row__end">
               <span class="row__amount" [class.is-in]="tx.type === 'INFLOW'">
@@ -87,6 +110,10 @@
                 <span class="pill" [class.pill--pending]="tx.status === 'PENDING'">{{ statusLabel(tx.status) }}</span>
               }
             </span>
+          </div>
+        } @empty {
+          <div class="row">
+            <span class="row__text"><small>{{ loadingActivity() ? 'Loading…' : 'No transactions yet.' }}</small></span>
           </div>
         }
       </div>

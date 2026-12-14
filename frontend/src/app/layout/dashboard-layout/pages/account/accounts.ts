@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PIcon } from '@primeicons/angular/p-icon';
-import { accounts, archivedAccounts, money } from '../../mock/mock-data';
+import { FinanceService } from '../../../../core/data/finance.service';
+import { money } from '../../../../core/data/format';
 
 type Filter = 'active' | 'inactive' | 'all';
 
@@ -24,7 +25,7 @@ type Filter = 'active' | 'inactive' | 'all';
       </header>
 
       <div class="segmented" role="tablist" aria-label="Filter accounts">
-        @for (option of filters; track option.id) {
+        @for (option of filters(); track option.id) {
           <button
             type="button"
             role="tab"
@@ -38,56 +39,63 @@ type Filter = 'active' | 'inactive' | 'all';
         }
       </div>
 
-      <div class="card-grid">
-        @for (account of visible(); track account.id; let i = $index) {
-          @if (account.active) {
-            <a class="card tile" [routerLink]="['/dashboard/accounts', account.id]">
+      @if (!finance.loaded()) {
+        <div class="card-grid">
+          @for (i of [1, 2, 3]; track i) {
+            <div class="skeleton" style="height: 11rem"></div>
+          }
+        </div>
+      } @else {
+        <div class="card-grid">
+          @for (account of visible(); track account.id) {
+            <a
+              class="card tile"
+              [class.tile--inactive]="!account.isActive"
+              [routerLink]="account.isActive ? ['/dashboard/accounts', account.id] : ['/dashboard/accounts', account.id, 'transactions']"
+            >
               <div class="tile__top">
-                <span class="icon-tile">{{ account.name.charAt(0) }}</span>
-                <span class="pill pill--active">Active</span>
+                <span class="icon-tile" [class.icon-tile--neutral]="!account.isActive">{{ account.name.charAt(0) }}</span>
+                <span class="pill" [class.pill--active]="account.isActive">{{ account.isActive ? 'Active' : 'Deactivated' }}</span>
               </div>
               <p class="tile__label">{{ account.name }}</p>
               <p class="tile__value">{{ money(account.balance) }}</p>
               <div class="tile__foot">
-                <span class="see-all">View details</span>
+                <span class="see-all">{{ account.isActive ? 'View details' : 'View history' }}</span>
                 <svg pIcon="chevron-right" size="12" class="text-surface-300" aria-hidden="true"></svg>
               </div>
             </a>
-          } @else {
-            <article class="card tile tile--inactive" aria-label="{{ account.name }} (inactive)">
-              <div class="tile__top">
-                <span class="icon-tile icon-tile--neutral">{{ account.name.charAt(0) }}</span>
-                <span class="pill">Inactive</span>
-              </div>
-              <p class="tile__label">{{ account.name }}</p>
-              <p class="tile__value">{{ money(account.balance) }}</p>
-              <div class="tile__foot">
-                <a routerLink="/dashboard/archived" class="see-all">View in Archived</a>
-              </div>
-            </article>
+          } @empty {
+            <div class="empty" style="grid-column: 1 / -1">
+              <strong>{{ filter() === 'inactive' ? 'No deactivated accounts' : 'No accounts yet' }}</strong>
+              @if (filter() !== 'inactive') {
+                Create an account to start tracking your money.
+              }
+            </div>
           }
-        }
-      </div>
+        </div>
+      }
     </div>
   `,
 })
 export class Accounts {
+  protected readonly finance = inject(FinanceService);
   protected readonly money = money;
   protected readonly filter = signal<Filter>('active');
-  protected readonly filters: { id: Filter; label: string; count: number }[] = [
-    { id: 'active', label: 'Active', count: accounts.length },
-    { id: 'inactive', label: 'Inactive', count: archivedAccounts.length },
-    { id: 'all', label: 'All', count: accounts.length + archivedAccounts.length },
-  ];
+
+  protected readonly filters = computed<{ id: Filter; label: string; count: number }[]>(() => [
+    { id: 'active', label: 'Active', count: this.finance.activeAccounts().length },
+    { id: 'inactive', label: 'Inactive', count: this.finance.inactiveAccounts().length },
+    { id: 'all', label: 'All', count: this.finance.accounts().length },
+  ]);
 
   protected readonly visible = computed(() => {
     switch (this.filter()) {
       case 'active':
-        return accounts;
+        return this.finance.activeAccounts();
       case 'inactive':
-        return archivedAccounts;
+        return this.finance.inactiveAccounts();
       default:
-        return [...accounts, ...archivedAccounts];
+        return this.finance.accounts();
     }
   });
 }
