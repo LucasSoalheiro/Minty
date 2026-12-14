@@ -42,7 +42,7 @@ O visual da aplicação está sendo redefinido com a skill [apple-design](https:
 - **Movimento com propósito:** entradas e saídas pelo mesmo caminho, curvas suaves e sem animações em loop desnecessárias.
 - **Acessibilidade:** `prefers-reduced-motion`, `prefers-reduced-transparency` e `prefers-contrast` têm alternativas mais simples.
 
-Já redesenhados: página pública (exceto a seção de abertura, mantida no visual original), login, cadastro e a estrutura do dashboard com a página Overview. As demais páginas do dashboard serão migradas em seguida.
+Já redesenhados: página pública (exceto a seção de abertura, mantida no visual original), login, cadastro e todo o dashboard (estrutura, Overview, contas, extrato, transferência, categorias, arquivados e perfil). Os estilos compartilhados das páginas do dashboard ficam em [dashboard-ui.scss](src/app/layout/dashboard-layout/pages/dashboard-ui.scss).
 
 Para usar a mesma skill no Claude Code, rode na raiz do repositório:
 
