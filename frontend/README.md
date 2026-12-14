@@ -13,7 +13,7 @@ O frontend está em desenvolvimento e funciona como um protótipo navegável:
 - Dados demonstrativos de contas e transações.
 - Tema compartilhado entre PrimeNG e Tailwind.
 
-A autenticação e os formulários ainda não estão integrados à API. O login usa um `AuthService` simulado ([auth.service.ts](src/app/core/auth/auth.service.ts)) que valida contra os usuários de teste em [dev-users.ts](src/app/core/auth/dev-users.ts); em `ng serve`, o botão "Fill in test account" preenche o formulário. O dashboard é protegido por guard e redireciona para `/login` quem não está logado. Botões, filtros e ações financeiras ainda incluem controles apenas visuais.
+O frontend está integrado à API local (veja [Integração com a API](#integração-com-a-api)): login, cadastro, contas, depósitos, saques, transferências, extrato, categorias e perfil usam dados reais do Postgres. O dashboard é protegido por guard e redireciona para `/login` quem não está logado. Em `ng serve`, a tela de login mostra atalhos para os usuários de teste (Gustavo, Lucas e Matheus).
 
 ## Tecnologias
 
@@ -64,7 +64,17 @@ npm start
 
 O arquivo `.nvmrc` fixa o Node.js em `v24.18.0`; o `package.json` declara npm `11.6.2`. Caso não use nvm, utilize a versão de Node indicada nesse arquivo.
 
-Acesse [localhost:4200](http://localhost:4200). Para abrir o protótipo interno, entre em [localhost:4200/login](http://localhost:4200/login) com o usuário de teste (botão "Fill in test account"). Não é necessário iniciar o backend para visualizar os dados demonstrativos.
+O backend precisa estar rodando em `localhost:8000` (veja o [README geral](../README.md#-como-executar-o-projeto-localmente)). O `ng serve` encaminha `/api/*` para ele via [proxy.conf.json](proxy.conf.json), então não há configuração de CORS.
+
+Para popular o banco local com os usuários de teste, rode na raiz do repositório (com o Postgres e a API no ar):
+
+```bash
+node scripts/seed-dev.mjs
+```
+
+O script **apaga os dados locais** e recria tudo pela API: Gustavo, Lucas e Matheus, cada um com contas, categorias, depósitos, saques e transferências (inclusive entre eles), além de uma conta e uma categoria desativadas. As senhas de teste ficam em [dev-users.json](src/app/core/auth/dev-users.json).
+
+Acesse [localhost:4200/login](http://localhost:4200/login) e use um dos atalhos de teste.
 
 ## Comandos
 
@@ -120,7 +130,11 @@ frontend/
 │   │   ├── app.config.ts             # Providers e configuração PrimeNG
 │   │   ├── app.routes.ts             # Rotas públicas e dashboard
 │   │   ├── mypreset.ts               # Paleta e tokens do tema Aura
-│   │   ├── core/auth/                # AuthService simulado, guards e usuários de teste
+│   │   ├── core/
+│   │   │   ├── api/                  # Tipos da API, sessão e interceptor (token + refresh)
+│   │   │   ├── auth/                 # AuthService, guards e usuários de teste
+│   │   │   └── data/                 # FinanceService (contas, categorias, transações) e formatação
+│   │   ├── shared/ui/sheet.ts        # Painel modal (bottom sheet no mobile)
 │   │   └── layout/
 │   │       ├── public-layout/
 │   │       │   ├── Components/       # Header, hero e footer
@@ -129,7 +143,6 @@ frontend/
 │   │       │   └── components/       # Login, cadastro e estilos compartilhados
 │   │       ├── dashboard-layout/
 │   │       │   ├── components/       # Sidebar, barra de abas e painel "More"
-│   │       │   ├── mock/mock-data.ts # Contas, transações e formatação monetária
 │   │       │   └── pages/
 │   │       │       ├── account/      # Contas, criação, detalhes e extrato
 │   │       │       ├── dashboard-home.ts
@@ -186,20 +199,20 @@ Botões compostos apenas por um ícone devem ter um `aria-label` descritivo.
 
 A página pública abre diretamente, sem splash screen. A diretiva `appReveal` usa `IntersectionObserver` para revelar seções uma única vez ao entrarem na área visível. Os estilos ficam em `Components/hero/hero.scss`; a animação é desativada quando o navegador solicita movimento reduzido.
 
-## Dados e integração futura
+## Integração com a API
 
-Os dados principais do dashboard estão em [mock-data.ts](src/app/layout/dashboard-layout/mock/mock-data.ts). Algumas páginas também contêm textos, opções e indicadores demonstrativos locais.
+- **Autenticação:** `POST /login` devolve o access token (guardado pela [Session](src/app/core/api/session.ts)) e grava o refresh token num cookie httpOnly. O [interceptor](src/app/core/api/auth.interceptor.ts) envia `Authorization: Bearer` e, num 401, chama `POST /refresh` uma única vez e repete a requisição; se falhar, volta para o login.
+- **Dados:** o [FinanceService](src/app/core/data/finance.service.ts) mantém contas e categorias em signals compartilhados pelas páginas e recarrega após cada alteração. Erros da API viram mensagens amigáveis em [api.ts](src/app/core/api/api.ts).
+- **Valores:** inteiros em centavos. `money()` formata em inglês com moeda BRL; `parseMoney()` aceita `12,50` ou `12.50`.
 
-Os valores monetários são inteiros em centavos. O helper `money()` formata os valores em inglês, mantendo a moeda BRL; a mudança de idioma não converte a moeda.
+Limitações atuais da API, contornadas ou sinalizadas na interface:
 
-Próximas etapas de integração:
-
-1. Criar serviços HTTP para autenticação, contas, categorias e transações.
-2. Implementar sessão, interceptor e proteção das rotas do dashboard.
-3. Conectar formulários e filtros, com validação e estados de carregamento, erro e lista vazia.
-4. Substituir mocks e indicadores fixos por dados retornados pela API.
-5. Implementar ações somente quando seus contratos estiverem disponíveis no backend.
-
-O cancelamento de transações e a reativação de itens não estão disponíveis no protótipo. O extrato da API é por conta; uma visão consolidada depende de agregação ou de um endpoint próprio.
+1. **Cancelar transação pendente:** não há endpoint. O botão aparece desabilitado no extrato.
+2. **Status das transações:** toda transação é criada como `PENDING` e nada a conclui.
+3. **Filtro `?status=` do extrato:** retorna erro 500; o filtro é feito no navegador.
+4. **`GET /users/search`:** retorna objetos vazios, então a transferência para outra pessoa usa o ID da conta.
+5. **Visão consolidada:** o extrato é por conta; a Overview junta as transações de todas as contas no navegador.
+6. **Transferência entre usuários:** a entrada no destinatário recebe a categoria do remetente e aparece como "Uncategorized".
+7. **`GET /accounts/{id}`:** não traz `isActive`; o frontend usa a lista de contas.
 
 Consulte o [README geral](../README.md) e o [USER_EXPERIENCE.md](../USER_EXPERIENCE.md) para o domínio e os fluxos previstos.

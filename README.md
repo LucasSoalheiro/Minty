@@ -230,7 +230,14 @@ graph TD
     ```bash
     npm start
     ```
-    *A interface gráfica estará acessível em `http://localhost:4200`.*
+    *A interface gráfica estará acessível em `http://localhost:4200`. O `ng serve` encaminha `/api/*` para a API em `localhost:8000`.*
+
+### 3. Populando o banco local para testes (opcional)
+Com o Postgres e a API rodando, execute na raiz do repositório:
+```bash
+node scripts/seed-dev.mjs
+```
+O script **apaga os dados locais** e cria três usuários de teste (Gustavo, Lucas e Matheus) com contas, categorias e transações, inclusive transferências entre eles. As credenciais ficam em [dev-users.json](frontend/src/app/core/auth/dev-users.json), e a tela de login mostra atalhos para eles em modo de desenvolvimento.
 
 ---
 
